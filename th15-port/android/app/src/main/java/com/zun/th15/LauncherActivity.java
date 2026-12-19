@@ -201,14 +201,23 @@ public class LauncherActivity extends Activity {
     }
 
     private void showLanguageDialog() {
-        final String[] ids = {LaunchSettings.LANG_JA, LaunchSettings.LANG_EN, LaunchSettings.LANG_ZH};
-        final String[] labels = {
-                "日本語（原版日文基底）",
-                LaunchSettings.isGameLanguageAvailable(LaunchSettings.LANG_EN)
-                        ? "English（内置差异包）" : "English（英文差异包未找到）",
-                LaunchSettings.isGameLanguageAvailable(LaunchSettings.LANG_ZH)
-                        ? "简体中文（内置差异包）" : "简体中文（差异包未找到）"
-        };
+        // Only offer languages that have real data right now. English stays in
+        // the BuildConfig gate and will appear automatically once a verified
+        // package is added; the present build offers Japanese and Chinese.
+        List<String> idList = new ArrayList<>();
+        List<String> labelList = new ArrayList<>();
+        idList.add(LaunchSettings.LANG_JA);
+        labelList.add("日本語（原版日文基底）");
+        if (LaunchSettings.isGameLanguageAvailable(LaunchSettings.LANG_ZH)) {
+            idList.add(LaunchSettings.LANG_ZH);
+            labelList.add("简体中文（内置差异包）");
+        }
+        if (LaunchSettings.isGameLanguageAvailable(LaunchSettings.LANG_EN)) {
+            idList.add(LaunchSettings.LANG_EN);
+            labelList.add("English（内置差异包）");
+        }
+        final String[] ids = idList.toArray(new String[0]);
+        final String[] labels = labelList.toArray(new String[0]);
         String current = LaunchSettings.gameLanguage(this);
         int checked = 0;
         for (int i = 0; i < ids.length; i++) if (ids[i].equals(current)) checked = i;
@@ -217,8 +226,7 @@ public class LauncherActivity extends Activity {
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     String id = ids[which];
                     if (!LaunchSettings.isGameLanguageAvailable(id)) {
-                        Toast.makeText(this, "此语言的内置差异包尚未提供；当前素材包中没有英文游戏数据。",
-                                Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, "此语言的内置差异包尚未提供。", Toast.LENGTH_LONG).show();
                         return;
                     }
                     LaunchSettings.setGameLanguage(this, id);

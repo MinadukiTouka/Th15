@@ -19,17 +19,18 @@
 - **原版图标已接入**：`tools/extract_pe_icons.py` 只读提取 `th15.exe` 的
   `RT_GROUP_ICON / IDI_ICON3`，生成 `mipmap-mdpi..xxxhdpi` 五档 PNG 并替换自绘占位图。
   原资源唯一帧只有 32×32，所以高密度是 Lanczos 放大；来源与哈希见
-  [原版图标与三语差异包](docs/06-原版图标与三语差异包.md)。
-- **简体中文差异包已内置**：启动页新增「游戏内语言」，列出日本語 / English / 简体中文。
+  [原版图标与内置语言差异包](docs/06-原版图标与三语差异包.md)。
+- **简体中文差异包已内置**：启动页新增「游戏内语言」，当前只列日本語 / 简体中文。
   选简体中文会校验 APK 内 `assets/i18n/th15_zh.zip`（14.9 MB，104 个覆盖文件）并释放到
   私有 `patches/zh/`，原生优先读差异、缺项回退日文基底；字体从系统 Noto SC 烘焙
-  1,603 个中文字形。English 素材缺失，UI 明确标注“差异包未找到”，未伪造英文包。
+  1,604 个编码字形（含 ASCII 与回退符）。English 素材不在所给 zip 中，用户确认本阶段只做中日、日后版本再补；
+  代码槽位保留，但没有伪造英文包，也不在 UI 显示不可选的英文。
 - **工具链复用**：只使用 `C:\th08-toolchain` 的 JDK 17、Gradle 9.8.2、SDK 36、
   NDK r27b 等已有二进制；依赖源码、Gradle 缓存、临时文件、APK 全在工作区。
   详细边界见 [环境与已有项目勘察](docs/01-环境与已有项目勘察.md)。
 - **最新构建已通过**：2026-12-19 的工作区 arm64-v8a 构建产出
-  `dist/th15-0.2.0-android-apk.apk`（20,694,725 字节，
-  SHA-256 `d62982f017106b5665914cb179df86ea05b14083fbff89141e4df4c8fcfb0ecc`），
+  `dist/th15-0.2.0-android-apk.apk`（20,694,803 字节，
+  SHA-256 `e1d9c1d40062e82e275c7bbe897e7424cbc30c8b603d34823d504cfaae5558c8`），
   apksigner v1/v2、16 KB 对齐、包内差异包 SHA 与源 SDB 逐字节核对均通过；
   详情与尚未验证的项目见 [验证记录](docs/05-验证记录.md)。
 
@@ -49,7 +50,7 @@
 | [`android-host/`](th15-port/android-host/AndroidMain.cpp) | Android `SDL_main`、触控→按键、前后台、JNI |
 | [`beautification/`](beautification/README.md) | 美化包暂存与现状；目前只有说明，没有假包 |
 | [`artwork/`](artwork/README.md) | 从原版 exe 提取的 32×32 图标及源说明 |
-| [`localization/`](localization/README.md) | 中文差异包归属/清单/英文缺失说明；实际内置 zip 在 `localization/assets/i18n/` |
+| [`localization/`](localization/README.md) | 中文差异包归属/清单/英文暂缓说明；实际内置 zip 在 `localization/assets/i18n/` |
 | [`game-data/th15/`](game-data/th15/README.md) | 自备数据放置说明；没有原版文件 |
 | [`tools/`](tools/env.ps1) | 环境变量与工作区本地调试密钥生成 |
 | [`scripts/`](scripts/build-apk.ps1) | 构建、验签、发布到 `dist/` |
@@ -89,13 +90,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1
 更多：[工程结构与构建](docs/03-工程结构与构建.md)、
 [美化包接入约定](docs/04-美化包接入约定.md)、
 [验证记录](docs/05-验证记录.md)、
-[原版图标与三语差异包](docs/06-原版图标与三语差异包.md)。
+[原版图标与内置语言差异包](docs/06-原版图标与三语差异包.md)。
+中文编码审计与修复见[中文编码核对](docs/07-中文编码核对.md)。
 
 ## 当前不做 / 不声称
 
 - 不是 Winlator/模拟器，也不含原版 Windows 可执行文件；
 - 尚未收到第三方美化包，不猜测其格式，不伪造素材；开关可见但当前不可开启；
-- 没有在提供的 zip 中找到英文游戏数据，English 差异包/运行时翻译尚未完成；
+- English 按用户确认暂缓：所给 zip 没有英文游戏数据，当前 UI 仅显示日文与简体中文，日后补齐；
 - 中文差异包有 7 张阶段标题图因 ANM 图集布局不兼容暂回退日文，且中文渲染/贴图替换尚未真机验收；
 - 尚未完成真机游戏流程验收；Switch 上游“完整可玩”的自述不等同于 Android 已验证；
 - 不覆盖相邻工程、不借用其密钥、不把移植文件或缓存写到工作区外。

@@ -17,8 +17,8 @@ Android 内置差异包，不声称获得翻译/美术的独占或开源授权�
 | `../assets/i18n/th15_zh.zip` | 实际内置包，14,900,741 字节，SHA-256 `2d58cdf5…cc2340f` |
 | `../../tools/build_i18n_pack.py` | 从 SDB 确定性生成包、字体映射表和名称字典 |
 | `../../th15-port/android-host/generated/gbk_table.inc` | GBK 原始字节对 → Unicode 的 65536 项映射 |
-| `../../th15-port/android-host/generated/zh_chars.inc` | 包内文字实际需要的 1,603 个字形（含 ASCII/回退符） |
-| `../../th15-port/android-host/generated/zh_spellmap.inc` | 131 条 CP932→GBK 名称/错误表 |
+| `../../th15-port/android-host/generated/zh_chars.inc` | 包内文字及编码回退实际需要的 1,604 个字形（含 ASCII/回退符） |
+| `../../th15-port/android-host/generated/zh_spellmap.inc` | 134 个唯一键的 CP932→GBK 名称/错误/旧字面量表（原汉化译文优先） |
 
 SDB 的 104 行全量保留：36 个 MSG、65 个 PNG、3 个 TXT；压缩前后与 SDB BLOB
 逐字节核对为零差异。中文文本采用 GBK；`spellCard.txt` / `nonstd.txt` 原本是

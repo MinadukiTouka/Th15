@@ -21,6 +21,23 @@ from pathlib import Path
 
 EXPECTED_SDB_SHA256 = "048bdd1686bab1ac6bf666627f18e5b68eafee7c06b0053017740246cc22ac6d"
 
+# CP932 strings still produced by the C++ host rather than by a localized data
+# file. They cannot be patched through th15.sdb. In Chinese mode they are
+# transcoded to GBK (the Japanese original stays readable; no invented Chinese
+# translation). The final title is the one of 61 ECL spell names that the fan
+# dictionary does not translate; it too falls back to its original Japanese.
+LEGACY_CP932_FALLBACKS = [
+    "\u3000",
+    "\u3000\u3000＊＊選択した曲はまだゲーム中で再生されていません＊＊",
+    " ",
+    "\u3000\u3000\u3000\u3000曲のコメントがネタバレになる恐れがあります。",
+    "\u3000\u3000\u3000\u3000\u3000\u3000\u3000\u3000\u3000それでも再生しますか？",
+    "\u3000",
+    "\u3000\u3000\u3000再生したい方は、もう一度決定ボタンを押してください。",
+    "\u3000\u3000\u3000再生したくない方は、カーソルを移動してください。",
+    "氷符「アルティメットブリザード」",
+]
+
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -143,11 +160,15 @@ def main() -> int:
             raise SystemExit(f"non-BMP character cannot be baked: U+{ord(c):X}")
     if "\u30fb" not in needed_chars:
         needed_chars.add("\u30fb")
+    for text in LEGACY_CP932_FALLBACKS:
+        needed_chars.update(text)
 
     # A compact runtime lookup: raw cue (little-endian u32), u16 byte length,
     # then GBK bytes. This lets C++ translate CP932 spell-name strings from the
     # unmodified ECL data to the Chinese pack without a JSON parser in the core.
-    spell_map = []
+    # Prefer real translations from the fan dictionaries. Only add a
+    # CP932->GBK transcoding fallback when the key has no translation at all.
+    spell_map: dict[bytes, bytes] = {}
     for filename in ("spellCard.txt", "nonstd.txt"):
         for key, value in json.loads(entries[filename].decode("utf-8-sig")).items():
             try:
@@ -156,11 +177,13 @@ def main() -> int:
             except UnicodeEncodeError:
                 continue
             if k and v and len(k) < 0x10000 and len(v) < 0x10000:
-                spell_map.append((k, v))
-    spell_map = sorted(set(spell_map))
+                spell_map[k] = v
+    for text in LEGACY_CP932_FALLBACKS:
+        spell_map.setdefault(text.encode("cp932"), text.encode("gbk"))
+    spell_entries = sorted(spell_map.items())
     spell_blob = bytearray(b"TH15ZHSP")
-    spell_blob += struct.pack("<I", len(spell_map))
-    for k, v in spell_map:
+    spell_blob += struct.pack("<I", len(spell_entries))
+    for k, v in spell_entries:
         spell_blob += struct.pack("<HH", len(k), len(v)) + k + v
 
     # Byte-level deterministic zip (fixed timestamps; sorted paths).
@@ -220,7 +243,7 @@ def main() -> int:
         out.write("};\n")
     print(f"pack={args.pack} bytes={args.pack.stat().st_size} sha256={pack_sha}")
     print(f"entries={len(entries)} composition={kinds} payload_bytes={sum(map(len, entries.values()))}")
-    print(f"glyphs={len(chars)} spell_map={len(spell_map)} source_sdb_sha256={sdb_sha}")
+    print(f"glyphs={len(chars)} spell_map={len(spell_entries)} source_sdb_sha256={sdb_sha}")
     return 0
 
 

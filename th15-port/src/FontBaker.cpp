@@ -175,7 +175,7 @@ bool bake_fonts(BakedFonts& result,std::string& error,const std::function<void(f
     }
 
     // Japanese/English use every CP932 printable glyph as upstream. Chinese
-    // bakes only the 1,603 glyphs actually used by the supplied diff pack
+    // bakes only the 1,604 glyphs actually used by the supplied diff pack
     // (plus ASCII and the replacement glyph), not all 21,886 GBK characters.
     std::vector<u16> chars;{std::vector<bool> seen(65536);
         if(chinese){for(const u16 c:zh_chars)if(c>=32&&c!=127)seen[c]=true;seen[0x30fb]=true;}
