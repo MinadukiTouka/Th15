@@ -12,6 +12,8 @@ final class LaunchSettings {
     private static final String PREFS = "launcher";
     private static final String KEY_BEAUTIFICATION = "beautification_enabled";
     private static final String KEY_GAME_LANGUAGE = "game_language";
+    private static final String KEY_LEFT_HANDED = "left_handed";
+    private static final String KEY_CHEAT_MOVE = "cheat_move";
     static final String LANG_JA = "ja";
     static final String LANG_EN = "en";
     static final String LANG_ZH = "zh";
@@ -55,6 +57,24 @@ final class LaunchSettings {
         if (LANG_EN.equals(id)) return 1;
         if (LANG_ZH.equals(id)) return 2;
         return 0;
+    }
+
+    /** TH10-compatible touch handedness: right-handed by default. */
+    static boolean isLeftHanded(Context context) {
+        return prefs(context).getBoolean(KEY_LEFT_HANDED, false);
+    }
+
+    static void setLeftHanded(Context context, boolean left) {
+        prefs(context).edit().putBoolean(KEY_LEFT_HANDED, left).apply();
+    }
+
+    /** TH10's optional uncapped touch movement; off means original speed limits. */
+    static boolean isCheatMove(Context context) {
+        return prefs(context).getBoolean(KEY_CHEAT_MOVE, false);
+    }
+
+    static void setCheatMove(Context context, boolean on) {
+        prefs(context).edit().putBoolean(KEY_CHEAT_MOVE, on).apply();
     }
 
     private static SharedPreferences prefs(Context context) {

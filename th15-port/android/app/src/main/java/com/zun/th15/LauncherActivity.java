@@ -42,6 +42,8 @@ public class LauncherActivity extends Activity {
     private TextView packStatus;
     private Button play;
     private Button language;
+    private Button handed;
+    private Button cheat;
     private Switch beautify;
 
     @Override
@@ -90,6 +92,20 @@ public class LauncherActivity extends Activity {
         again.setOnClickListener(v -> refresh());
         root.addView(again);
 
+        handed = button("");
+        handed.setOnClickListener(v -> {
+            LaunchSettings.setLeftHanded(this, !LaunchSettings.isLeftHanded(this));
+            refresh();
+        });
+        root.addView(handed);
+
+        cheat = button("");
+        cheat.setOnClickListener(v -> {
+            LaunchSettings.setCheatMove(this, !LaunchSettings.isCheatMove(this));
+            refresh();
+        });
+        root.addView(cheat);
+
         root.addView(verticalGap(16));
 
         beautify = new Switch(this);
@@ -105,20 +121,6 @@ public class LauncherActivity extends Activity {
 
         packStatus = text(13f, 0xFFAAB6CC);
         root.addView(card(packStatus));
-
-        TextView help = text(13f, 0xFF8794AB);
-        help.setText(
-                "游戏数据由你自备，不随 APK 分发。\n\n"
-                + "把 th15.dat（1.00b，必需）、thbgm.dat（可选 BGM）和 "
-                + "msgothic.ttc（可选字体）放到：\n"
-                + dataDir().getAbsolutePath() + "\n\n"
-                + "也可以在该目录使用 adb push。应用不申请存储权限；"
-                + "存档、回放与日志也写入这个应用专用目录。\n\n"
-                + "触屏草案：按住拖动移动并射击，第二指低速，双击 Bomb；"
-                + "左上角「≡」或返回键打开菜单。尚未做真机校准，控制策略可在后续版本调整。");
-        help.setLineSpacing(0f, 1.15f);
-        help.setPadding(dp(4), dp(20), dp(4), dp(8));
-        root.addView(help);
 
         setContentView(scroll);
         refresh();
@@ -164,6 +166,8 @@ public class LauncherActivity extends Activity {
                 + "\nthbgm.dat：" + (bgm.isFile() ? "有（可播放 BGM）" : "未放（游戏无声运行）")
                 + "\nmsgothic.ttc：" + (font.isFile() ? "有（原版排版）" : "未放（使用系统 CJK 字体）"));
         language.setText("游戏内语言：" + languageName(LaunchSettings.gameLanguage(this)));
+        handed.setText(labelForHandedness());
+        cheat.setText(labelForCheatMove());
         if (!pending.isEmpty()) {
             StringBuilder names = new StringBuilder();
             for (String name : pending) {
@@ -198,6 +202,19 @@ public class LauncherActivity extends Activity {
         if (LaunchSettings.LANG_ZH.equals(id)) return "简体中文（内置差异包）";
         if (LaunchSettings.LANG_EN.equals(id)) return "English（内置差异包）";
         return "日本語（原版基底）";
+    }
+
+    // Same wording and behaviour as the TH10 launcher.
+    private String labelForHandedness() {
+        boolean left = LaunchSettings.isLeftHanded(this);
+        String side = left ? "左手" : "右手";
+        String esc = left ? "右手" : "左手";
+        return String.format("触屏惯用手：%s（Esc %s / Bomb %s）", side, esc, side);
+    }
+
+    private String labelForCheatMove() {
+        return "作弊移动：" + (LaunchSettings.isCheatMove(this)
+                ? "开启（自机不限速）" : "关闭（原版速度）");
     }
 
     private void showLanguageDialog() {

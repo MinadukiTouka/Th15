@@ -35,7 +35,9 @@ touhou::input::TouchController gestures;
 GameInput controls;
 std::set<int> fingers;              // Android pointers currently down
 double fire_until=0;                // hold-to-shoot grace after the last lift
-std::uint32_t escape_serial=0;      // overlay button / Back key
+std::uint32_t bomb_serial=0, escape_serial=0; // black-bar Bomb / overlay Esc
+int bomb_side=1;                    // +1 right bar (right-handed), -1 left bar
+bool cheat_move=false;              // uncapped touch drag, launcher option
 bool beautification_requested=false; // launcher switch; pack loader not wired yet
 double window_start=0;u32 window_ticks=0;float measured_fps=60;
 // Presentation counts committed frames, independently of simulation ticks
@@ -110,16 +112,22 @@ void touch_event(const SDL_Event& e){
     const bool down=e.type==SDL_FINGERDOWN,up=e.type==SDL_FINGERUP;
     if(down)fingers.insert(int(e.tfinger.fingerId));else if(up)fingers.erase(int(e.tfinger.fingerId));
     if(!fingers.empty())fire_until=host::seconds()+.18;
+    // TH10 scheme: tap the black bar on the dominant-hand side to Bomb. The
+    // other bar stays drag space; this finger is not forwarded as a gesture.
+    if(down&&bomb_side!=0&&p.width<p.drawable_width){
+        if((bomb_side>0&&x>1.f)||(bomb_side<0&&x<0.f)){++bomb_serial;return;}
+    }
     const int type=down?0:up?2:1;
     gestures.pointer(type,int(e.tfinger.fingerId),x,y,SDL_GetTicks(),touch_state(),false);
 }
 
 bool sample_and_tick(){
-    // Android touch policy (same idea as the TH10 port): any held finger
-    // shoots, a second finger focuses, and a deliberate double tap is a bomb.
+    // TH10 control scheme: any held finger shoots, a second finger focuses,
+    // and Bomb is triggered by tapping the dominant-hand black bar above.
     // Menus and dialogue keep using TouchController's own tap / slide gestures.
     const bool firing=!fingers.empty()||host::seconds()<fire_until;
-    gestures.controls(firing,fingers.size()>1,0,escape_serial,0,0);
+    gestures.controls(firing,fingers.size()>1,bomb_serial,escape_serial,0,0);
+    gestures.unlimited=cheat_move;
     const PadInput pad=read_pad();
     host_key("ControlLeft",pad.buttons&(1u<<3));
     host_key("Enter",(pad.buttons&(1u<<5))&&!bound(5));host_key("KeyR",(pad.buttons&(1u<<6))&&!bound(6));
@@ -176,6 +184,8 @@ void fatal(const std::string& message){
 }
 
 void request_escape(){++escape_serial;}
+void set_handedness(bool left){bomb_side=left?-1:1;}
+void set_cheat_move(bool on){cheat_move=on;}
 void set_beautification(bool enabled){
     beautification_requested=enabled;
     host::log("beautification requested=%d (pack loader pending; no assets overridden)",enabled?1:0);
@@ -220,7 +230,8 @@ bool start(){
     fps_drawing.owner=nullptr;fps_drawing.enabled=true;fps_drawing.run=draw_frame_rate;
     if(app->scheduler.add(fps_drawing,FramePass::Draw,72)<0)return app->fail("Frame-rate draw callback registration failed");
     for(auto& k:keyboard_map)k.native=SDL_GetScancodeFromName(k.sdl);
-    gestures.double_tap=true;
+    // Bomb is exclusively the dominant-hand bar (no double-tap Bomb) as in TH10.
+    gestures.double_tap=false;
     gestures.unlimited=false;
     clear_inputs();return true;
 }
@@ -234,6 +245,12 @@ extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetLangua
 }
 extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeTapEsc(JNIEnv*,jclass){
     th15::sdl::request_escape();
+}
+extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetHandedness(JNIEnv*,jclass,jint leftHanded){
+    th15::sdl::set_handedness(leftHanded!=0);
+}
+extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetCheatMove(JNIEnv*,jclass,jboolean on){
+    th15::sdl::set_cheat_move(on!=JNI_FALSE);
 }
 extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetBeautification(JNIEnv*,jclass,jboolean enabled){
     th15::sdl::set_beautification(enabled!=JNI_FALSE);
