@@ -2,10 +2,11 @@
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1
 #   ... -VersionName 0.1.1 -Channel dev
-#   ... -BundleData   # personal local test only: include game-data/th15/*
+#   ... -BundleData   # personal full package: th15.dat + thbgm.dat + msgothic.ttc
 #
-# Default builds contain only engine code, our placeholder emblem and the
-# generated resources. They never bundle original TH15 game data or music.
+# EVERY build embeds msgothic.ttc (user rule). Default non-full builds contain no
+# original TH15 game data or music. Any APK pushed to the user's phone must use
+# -BundleData so it is the full data+music+font package; never push the slim one.
 param(
   [string]$VersionName = "0.2.1",
   [string]$Channel = "release",

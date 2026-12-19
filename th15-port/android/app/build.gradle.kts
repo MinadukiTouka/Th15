@@ -40,21 +40,19 @@ val beautificationAvailable = false
 val i18nZhAvailable = File(portDir, "localization/assets/i18n/th15_zh.zip").isFile
 val i18nEnAvailable = File(portDir, "localization/assets/i18n/th15_en.zip").isFile
 
-// Optional local-development bundling: place user-supplied th15.dat (and
-// optional thbgm.dat / msgothic.ttc / cp932 text tables) in game-data/th15/.
-// They are copied into assets/data only when -Pth15.bundleData=true. Public
-// default builds never include original game data.
+// Every TH15 package must embed msgothic.ttc: user rule for all phone builds
+// (and for public builds too). -Pth15.bundleData=true additionally requires
+// th15.dat + thbgm.dat and produces the "-full" personal testing package.
+// Files are taken from game-data/th15/ and copied into the APK assets root.
 fun bundledDataFiles(): List<File> {
-    if (!(prop("th15.bundleData") ?: "false").toBoolean()) return emptyList()
     val dir = File(prop("th15.data") ?: File(portDir, "game-data/th15").path)
-    val names = listOf("th15.dat", "thbgm.dat", "msgothic.ttc")
-    val out = mutableListOf<File>()
-    for (name in names) {
-        val f = File(dir, name)
-        if (f.isFile) out.add(f)
+    val full = (prop("th15.bundleData") ?: "false").toBoolean()
+    val names = if (full) listOf("th15.dat", "thbgm.dat", "msgothic.ttc") else listOf("msgothic.ttc")
+    val missing = names.filterNot { File(dir, it).isFile }
+    if (missing.isNotEmpty()) {
+        throw GradleException("TH15 ${if (full) "full " else ""}package requires ${names.joinToString()} in $dir; missing: ${missing.joinToString()}")
     }
-    if (out.none { it.name == "th15.dat" }) throw GradleException("th15.bundleData: no th15.dat in $dir")
-    return out
+    return names.map { File(dir, it) }
 }
 
 abstract class BundleDataAssets : DefaultTask() {

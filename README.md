@@ -1,7 +1,9 @@
 # 東方紺珠伝 ～ Legacy of Lunatic Kingdom · Android 移植
 
 非官方、非盈利的个人技术移植工作区。游戏与原作著作权归上海爱丽丝幻乐团 / ZUN；
-默认 APK **不含原版游戏数据、音乐或字体**。应用图标取自用户提供的 zip 中原版
+公开 slim 构建**不含原版游戏数据或音乐，但所有构建都强制内置 `msgothic.ttc`**。
+**推到用户手机上的 APK 一律使用 `-BundleData` 的 `-full.apk`**（含日文基底、BGM、
+字体与中文差异包，仅个人测试，禁止公开分发）。应用图标取自用户提供的 zip 中原版
 `th15.exe` 的程序图标；简体中文差异包来自同一 zip 的喵玉汉化组 / THB学园汉化补丁。
 
 ## 现在有什么
@@ -33,10 +35,12 @@
 - **工具链复用**：只使用 `C:\th08-toolchain` 的 JDK 17、Gradle 9.8.2、SDK 36、
   NDK r27b 等已有二进制；依赖源码、Gradle 缓存、临时文件、APK 全在工作区。
   详细边界见 [环境与已有项目勘察](docs/01-环境与已有项目勘察.md)。
-- **最新构建已通过**：2026-12-19 的工作区 arm64-v8a 构建产出
-  `dist/th15-0.2.1-android-apk.apk`（20,695,242 字节，
-  SHA-256 `e78ceeb23f5fa1041cccf8f9702b8fb1a05740b06a6fc65263cfe07d478c57b3`），
-  apksigner v1/v2、16 KB 对齐、包内差异包 SHA 与源 SDB 逐字节核对均通过；
+- **最新手机测试包是 full**：`dist/th15-0.2.1-android-apk-full.apk`
+  （597,581,400 字节，SHA-256
+  `02e47bd9d3411558c198813ac15d94fbbd3d1e3813b26756c5b25905c7f39d6a`），
+  内含 `th15.dat` 77,453,661 B、`thbgm.dat` 490,441,728 B、`msgothic.ttc` 8,990,160 B
+  与 `th15_zh.zip`，各自 SHA-256 与源文件一致。apksigner v1/v2、16 KB 对齐、
+  包内差异包校验均通过。原 slim 文件是旧规则产物，**不要推到手机**；
   详情与尚未验证的项目见 [验证记录](docs/05-验证记录.md)。
 
 > 这是带真实图标和中文差异包的**开发构建**，不是“已经完整可玩的安卓版”。
@@ -66,14 +70,14 @@
 
 ## 给手机放入自备数据
 
-默认公开构建不含原版文件。把合法自备的日文 **1.00b** `th15.dat`（必需）、
-`thbgm.dat`（可选）、`msgothic.ttc`（可选）放到：
+公开 slim 构建不含原版 `.dat`/音乐，字体已内置。若手工使用 slim 构建，可把合法自备的
+日文 **1.00b** `th15.dat`（必需）、`thbgm.dat`（可选）放到：
 
 ```text
 /sdcard/Android/data/com.zun.th15/files/th15/
 ```
 
-或者用 adb：
+或者用 adb（仅开发时手工放 slim 数据；推给手机测试请直接装 full APK）：
 
 ```powershell
 adb push th15.dat /sdcard/Android/data/com.zun.th15/files/th15/
@@ -89,9 +93,17 @@ Set-Location "E:\水無月桐花\工程文件\东方绀珠传安卓移植"
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1
 ```
 
-当前脚本默认版本 `0.2.1`。首次需要网络把 AGP 依赖取到工作区 `.gradle-home`；之后可复用缓存。脚本使用
+当前脚本默认版本 `0.2.1`。**推手机命令必须带 `-BundleData`**：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -BundleData -VersionName 0.2.1
+```
+
+它在 `game-data/th15/` 三件套齐全时产出 `dist/th15-0.2.1-android-apk-full.apk`；
+缺任意一个文件 Gradle 会拒绝构建。不带 `-BundleData` 的产物仍自动内置字体，但不含
+原版数据/音乐，不能作为手机测试包。首次需要网络把 AGP 依赖取到工作区 `.gradle-home`；之后可复用缓存。脚本使用
 临时 `subst` ASCII 盘符绕过 Windows GNU make 的中文路径问题，并在 `finally`
-清除。默认产物是 `dist/th15-0.2.1-android-apk.apk` 和同名 `.sha256`。
+清除。
 
 更多：[工程结构与构建](docs/03-工程结构与构建.md)、
 [美化包接入约定](docs/04-美化包接入约定.md)、
