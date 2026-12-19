@@ -1,0 +1,38 @@
+th15-android: data /storage/emulated/0/Android/data/com.zun.th15/files/th15 language zh
+th15-android: beautification requested=0 (pack loader pending)
+i18n: zh texture loading/sig1280.png (2 slices)
+i18n: zh texture ascii/ascii.png (1 slices)
+init: fonts (zh)
+fonts: cached bake
+init: title/effect assets (zh)
+i18n: zh texture title/title_item00.png (1 slices)
+i18n: zh texture title/selecttitle/sl_rank.png (1 slices)
+i18n: zh texture title/selecttitle/sl_player.png (1 slices)
+i18n: zh texture title/selecttitle/sl_weapon.png (1 slices)
+i18n: zh texture title/selecttitle/sl_stage.png (1 slices)
+i18n: zh texture title/selecttitle/sl_spell.png (1 slices)
+i18n: zh texture title/selecttitle/sl_replay.png (1 slices)
+i18n: zh texture title/selecttitle/sl_playerdata.png (1 slices)
+i18n: zh texture title/selecttitle/sl_music.png (1 slices)
+i18n: zh texture title/selecttitle/sl_manual.png (1 slices)
+i18n: zh texture title/selecttitle/sl_savereplay.png (1 slices)
+i18n: zh texture title/selecttitle/sl_regist.png (1 slices)
+i18n: zh texture title/selecttitle/sl_mode.png (1 slices)
+i18n: zh texture title/modeselect.png (1 slices)
+i18n: zh texture title/modeselect2.png (1 slices)
+i18n: zh texture title/rank00.png (1 slices)
+i18n: zh texture title/player_00.png (1 slices)
+i18n: zh texture title/player_01.png (1 slices)
+i18n: zh texture title/player_02.png (1 slices)
+i18n: zh texture title/player_03.png (1 slices)
+i18n: zh texture title/player_00ex.png (1 slices)
+i18n: zh texture title/player_01ex.png (1 slices)
+i18n: zh texture title/player_02ex.png (1 slices)
+i18n: zh texture title/player_03ex.png (1 slices)
+i18n: zh texture title/result00.png (1 slices)
+i18n: zh texture help/helpmenu.png (1 slices)
+init: music comments (zh)
+game initialised in 0.9s
+perf: 62.1 fps frames=63 ticks=63 calls=315 batches=315 gl_draws=315 vertex_buffers=63 sub_uploads=0 uniforms=11 program_switches=1 vao_switches=0 texture_binds=315 step_ms=23.94
+perf: 60.2 fps frames=61 ticks=61 calls=313 batches=313 gl_draws=313 vertex_buffers=61 sub_uploads=0 uniforms=10 program_switches=8 vao_switches=8 texture_binds=309 step_ms=40.30
+perf: 60.8 fps frames=61 ticks=61 calls=505 batches=505 gl_draws=505 vertex_buffers=61 sub_uploads=0 uniforms=0 program_switches=122 vao_switches=122 texture_binds=444 step_ms=45.45

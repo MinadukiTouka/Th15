@@ -19,3 +19,6 @@
 | D-015 | 给用户手机的包一律 full（数据+音乐+字体）；所有构建都内置字体 | 已确认（用户，长期规则） | 2026-12-19 用户明确“以后推我手机上的都得是含数据的 full 包，不管什么包都要内置字体”。Gradle 对所有包强制要求 `msgothic.ttc`；`-BundleData` 强制要求 `th15.dat`+`thbgm.dat`+`msgothic.ttc`。此前 D-014 的 adb 暂缓随后续授权安装而解除 |
 | D-016 | TH15 渲染提交移植 TH10 的整帧 arena + 命令队列 | 已实施并真机采集 | TH10 1.1.0 在同一荣耀低端机定位为 glBuffer 提交开销；TH15 原 `issue` 每批立即 upload。保留 TH15 的 renderScale/纹理脏区，在 changed/clear/copy/resample/read/release/present/commit/prepare 前 drain；实测 146 样本中位60.3 fps、sub_uploads=0 |
 | D-017 | 启动页不显示 msgothic 状态 | 已实施 | 字体已强制随所有包内置，用户明确提示无用；详情仅显示数据目录与 BGM，截图/DEX确认无提示 |
+| D-018 | 中文音乐评论行长上限由66放宽到256 | 已修复并真机验证 | 官方汉化有一行GBK恰好66字节，旧解析器 `>=66` 拒收导致加载末尾退出；基底最长64所以上游未触发。动态字符串无65字节必要 |
+| D-019 | 语言栏采用 TH095 的 🌐语言+Spinner；选项只用本地语言名 | 已实施 | 用户点名参照 TH095、不要无用括号；移除 AlertDialog 与 `（原版基底）`等后缀，只列实际可用语言 |
+| D-020 | 字体缓存先建共享父目录 | 已实施 | 旧单层 mkdir 因 `fontcache` 根不存在静默失败，每次重烘焙；修复后二次启动命中 `cached bake` |

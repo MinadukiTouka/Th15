@@ -1,20 +1,22 @@
 package com.zun.th15;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.res.AssetFileDescriptor;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -41,7 +43,8 @@ public class LauncherActivity extends Activity {
     private TextView progress;
     private TextView packStatus;
     private Button play;
-    private Button language;
+    private Spinner languageSpinner;
+    private boolean languageInitializing;
     private Button handed;
     private Button cheat;
     private Switch beautify;
@@ -72,10 +75,11 @@ public class LauncherActivity extends Activity {
         subtitle.setPadding(0, dp(4), 0, dp(18));
         root.addView(subtitle);
 
-        language = button("");
-        language.setOnClickListener(v -> showLanguageDialog());
-        root.addView(language);
-        root.addView(verticalGap(8));
+        LinearLayout.LayoutParams languageParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        languageParams.topMargin = dp(2);
+        languageParams.bottomMargin = dp(12);
+        root.addView(buildLanguageBar(), languageParams);
 
         root.addView(card(status = text(18f, 0xFFF3F4F7)));
         root.addView(card(detail = text(13f, 0xFFAAB6CC)));
@@ -163,7 +167,7 @@ public class LauncherActivity extends Activity {
 
         detail.setText("数据目录：" + dir.getAbsolutePath()
                 + "\nthbgm.dat：" + (bgm.isFile() ? "有（可播放 BGM）" : "未放（游戏无声运行）"));
-        language.setText("游戏内语言：" + languageName(LaunchSettings.gameLanguage(this)));
+        syncLanguageSpinner();
         handed.setText(labelForHandedness());
         cheat.setText(labelForCheatMove());
         if (!pending.isEmpty()) {
@@ -196,10 +200,82 @@ public class LauncherActivity extends Activity {
         prepareLanguageAndPlay();
     }
 
+    /** TH095-style language bar: globe hint + plain native language names. */
+    private List<String> availableLanguageIds() {
+        List<String> ids = new ArrayList<>();
+        ids.add(LaunchSettings.LANG_JA);
+        if (LaunchSettings.isGameLanguageAvailable(LaunchSettings.LANG_ZH)) ids.add(LaunchSettings.LANG_ZH);
+        if (LaunchSettings.isGameLanguageAvailable(LaunchSettings.LANG_EN)) ids.add(LaunchSettings.LANG_EN);
+        return ids;
+    }
+
     private String languageName(String id) {
-        if (LaunchSettings.LANG_ZH.equals(id)) return "简体中文（内置差异包）";
-        if (LaunchSettings.LANG_EN.equals(id)) return "English（内置差异包）";
-        return "日本語（原版基底）";
+        if (LaunchSettings.LANG_ZH.equals(id)) return "简体中文";
+        if (LaunchSettings.LANG_EN.equals(id)) return "English";
+        return "日本語";
+    }
+
+    private View buildLanguageBar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(0xFF151D30);
+        background.setCornerRadius(dp(12));
+        background.setStroke(dp(1), 0xFF273552);
+        bar.setBackground(background);
+        bar.setPadding(dp(12), dp(4), dp(12), 0);
+
+        TextView hint = text(15f, 0xFFEEEEEE);
+        hint.setText("🌐 语言");
+        hint.setPadding(0, 0, dp(8), 0);
+        bar.addView(hint);
+
+        final List<String> ids = availableLanguageIds();
+        String[] labels = new String[ids.size()];
+        for (int i = 0; i < labels.length; i++) labels[i] = languageName(ids.get(i));
+        languageSpinner = new Spinner(this);
+        ArrayAdapter<String> adapter = new ArrayAdapter<String>(this,
+                android.R.layout.simple_spinner_item, labels) {
+            @Override public View getView(int position, View convertView, ViewGroup parent) {
+                TextView view = (TextView) super.getView(position, convertView, parent);
+                view.setTextColor(0xFFEEEEEE);
+                view.setTextSize(14f);
+                return view;
+            }
+            @Override public View getDropDownView(int position, View convertView, ViewGroup parent) {
+                TextView view = (TextView) super.getDropDownView(position, convertView, parent);
+                view.setTextColor(0xFFEEEEEE);
+                view.setTextSize(14f);
+                view.setPadding(dp(16), dp(10), dp(16), dp(10));
+                return view;
+            }
+        };
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        languageSpinner.setAdapter(adapter);
+        languageSpinner.setPadding(0, 0, 0, 0);
+        languageInitializing = true;
+        languageSpinner.setSelection(Math.max(0, ids.indexOf(LaunchSettings.gameLanguage(this))));
+        languageInitializing = false;
+        languageSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (languageInitializing) return;
+                LaunchSettings.setGameLanguage(LauncherActivity.this, ids.get(position));
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        });
+        bar.addView(languageSpinner, new LinearLayout.LayoutParams(0, dp(48), 1f));
+        return bar;
+    }
+
+    private void syncLanguageSpinner() {
+        if (languageSpinner == null) return;
+        List<String> ids = availableLanguageIds();
+        int index = Math.max(0, ids.indexOf(LaunchSettings.gameLanguage(this)));
+        boolean previous = languageInitializing;
+        languageInitializing = true;
+        languageSpinner.setSelection(index, false);
+        languageInitializing = previous;
     }
 
     // Same wording and behaviour as the TH10 launcher.
@@ -213,43 +289,6 @@ public class LauncherActivity extends Activity {
     private String labelForCheatMove() {
         return "作弊移动：" + (LaunchSettings.isCheatMove(this)
                 ? "开启（自机不限速）" : "关闭（原版速度）");
-    }
-
-    private void showLanguageDialog() {
-        // Only offer languages that have real data right now. English stays in
-        // the BuildConfig gate and will appear automatically once a verified
-        // package is added; the present build offers Japanese and Chinese.
-        List<String> idList = new ArrayList<>();
-        List<String> labelList = new ArrayList<>();
-        idList.add(LaunchSettings.LANG_JA);
-        labelList.add("日本語（原版日文基底）");
-        if (LaunchSettings.isGameLanguageAvailable(LaunchSettings.LANG_ZH)) {
-            idList.add(LaunchSettings.LANG_ZH);
-            labelList.add("简体中文（内置差异包）");
-        }
-        if (LaunchSettings.isGameLanguageAvailable(LaunchSettings.LANG_EN)) {
-            idList.add(LaunchSettings.LANG_EN);
-            labelList.add("English（内置差异包）");
-        }
-        final String[] ids = idList.toArray(new String[0]);
-        final String[] labels = labelList.toArray(new String[0]);
-        String current = LaunchSettings.gameLanguage(this);
-        int checked = 0;
-        for (int i = 0; i < ids.length; i++) if (ids[i].equals(current)) checked = i;
-        new AlertDialog.Builder(this)
-                .setTitle("游戏内语言")
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    String id = ids[which];
-                    if (!LaunchSettings.isGameLanguageAvailable(id)) {
-                        Toast.makeText(this, "此语言的内置差异包尚未提供。", Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    LaunchSettings.setGameLanguage(this, id);
-                    dialog.dismiss();
-                    refresh();
-                })
-                .setNegativeButton("取消", null)
-                .show();
     }
 
     /**

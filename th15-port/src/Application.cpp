@@ -78,9 +78,12 @@ bool ApplicationState::initialize(bool device){
  // picture, ascii.anm's 少女祈祷中) shows while the fonts and the rest load.
  for(const auto& bank:std::array<std::pair<const char*,i32>,3>{{{"text.anm",0},{"sig.anm",1},{"ascii.anm",2}}})if(!load_bank(bank.first,bank.second))return false;
  if(loading_ready)loading_ready();
+ host::log("init: fonts (%s)",host::language_code());
  if(!fonts.initialize())return fail(fonts.error);
+ host::log("init: title/effect assets (%s)",host::language_code());
  for(const auto& bank:std::array<std::pair<const char*,i32>,4>{{{"effect.anm",8},{"title.anm",16},{"title_v.anm",17},{"help.anm",19}}})if(!load_bank(bank.first,bank.second))return false;
  for(i32 style=0;style<23;style++){if(!fonts.preload(style))return fail(fonts.error);if(loading_step)loading_step();}
+ host::log("init: music comments (%s)",host::language_code());
  if(!read("musiccmt.txt",bytes)||!comments.open(bytes.data(),bytes.size()))return fail(comments.error);
  scene_effects=std::make_unique<AnmSceneEffects>(animations,environment.game_rng,visual,8);
  display=std::make_unique<SceneDisplay>(scheduler,animations,environment,graphics,renderer,views,captions,0,2);if(!display->initialize())return fail(display->error);

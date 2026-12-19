@@ -1,0 +1,11 @@
+th15-android: data /storage/emulated/0/Android/data/com.zun.th15/files/th15 language ja
+th15-android: beautification requested=0 (pack loader pending)
+init: fonts (ja)
+fonts: baking glyph tables (first launch only)...
+fonts: baked in 1.2s from /storage/emulated/0/Android/data/com.zun.th15/files/th15/msgothic.ttc
+init: title/effect assets (ja)
+init: music comments (ja)
+game initialised in 2.0s
+perf: 63.3 fps frames=64 ticks=64 calls=320 batches=320 gl_draws=320 vertex_buffers=64 sub_uploads=0 uniforms=11 program_switches=1 vao_switches=0 texture_binds=320 step_ms=17.97
+perf: 60.0 fps frames=61 ticks=61 calls=315 batches=315 gl_draws=315 vertex_buffers=61 sub_uploads=0 uniforms=10 program_switches=10 vao_switches=10 texture_binds=310 step_ms=27.11
+perf: 60.5 fps frames=61 ticks=61 calls=507 batches=507 gl_draws=507 vertex_buffers=61 sub_uploads=0 uniforms=0 program_switches=122 vao_switches=122 texture_binds=446 step_ms=41.16

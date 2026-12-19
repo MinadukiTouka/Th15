@@ -57,14 +57,17 @@ bool FontDevice::initialize(){
     // Pre-baked Switch/GDI tables only carry CP932 glyphs, never use them for
     // the Chinese GBK map. Each language also gets an isolated cache directory.
     if(!host::uses_gbk()&&load_dir(original)){host::log("fonts: original GDI tables from %s",original.c_str());return true;}
-    const auto cache=host::paths().save_file("fontcache")+"/"+host::language_code();
+    const auto cacheRoot=host::paths().save_file("fontcache");
+    const auto cache=cacheRoot+"/"+host::language_code();
     const auto stamp=bake_stamp();std::vector<u8> saved;
     if(host::read_file(cache+"/stamp.txt",saved,4096)&&std::string(saved.begin(),saved.end())==stamp&&load_dir(cache)){host::log("fonts: cached bake");return true;}
     host::log("fonts: baking glyph tables (first launch only)...");const double begin=host::seconds();
     host::BakedFonts baked;if(!host::bake_fonts(baked,error,progress))return false;
     for(u32 n=0;n<15;++n)if(!baked.files[n].empty()&&!(loaded[n]=raster.glyphs.load(n,baked.files[n].data(),u32(baked.files[n].size())))){error="Baked font table rejected: "+file_name(n);return false;}
     host::log("fonts: baked in %.1fs from %s",host::seconds()-begin,baked.source.c_str());
-    if(host::make_directory(cache)){bool ok=true;for(u32 n=0;n<15;++n)if(!baked.files[n].empty())ok=ok&&host::write_file(cache+"/"+file_name(n),baked.files[n]);
+    // host::make_directory is a single mkdir; create the shared parent first
+    // or fontcache/<lang> would fail silently and bake again on every launch.
+    if(host::make_directory(cacheRoot)&&host::make_directory(cache)){bool ok=true;for(u32 n=0;n<15;++n)if(!baked.files[n].empty())ok=ok&&host::write_file(cache+"/"+file_name(n),baked.files[n]);
         if(ok)host::write_file(cache+"/stamp.txt",reinterpret_cast<const u8*>(stamp.data()),stamp.size());}
     return raster.glyphs.ready();
 }

@@ -109,7 +109,9 @@ public class GameActivity extends SDLActivity {
     public void showErrorAndFinish(final String message) {
         runOnUiThread(() -> {
             Toast.makeText(getApplicationContext(), message, Toast.LENGTH_LONG).show();
-            finish();
+            // Keep the activity up briefly so the error toast can actually be
+            // read before Android closes the game surface.
+            new Handler(Looper.getMainLooper()).postDelayed(this::finish, 2500);
         });
     }
 

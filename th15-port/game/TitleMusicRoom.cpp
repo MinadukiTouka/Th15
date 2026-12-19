@@ -7,7 +7,11 @@ bool MusicComments::open(const u8* bytes,u32 size){
  entries.clear();error.clear();if(!bytes){error="Music comments unavailable";return false;}u32 offset=0;
  auto skip=[&](){while(offset<size&&bytes[offset]!=10&&bytes[offset]!=13)offset++;while(offset<size&&(bytes[offset]==10||bytes[offset]==13))offset++;};
  auto line=[&](std::string& target,u32 maximum){const u32 start=offset;while(offset<size&&bytes[offset]!=10&&bytes[offset]!=13)offset++;if(offset==size||offset-start>=maximum)return false;target.assign(reinterpret_cast<const char*>(bytes+start),offset-start);while(offset<size&&(bytes[offset]==10||bytes[offset]==13))offset++;return true;};
- while(offset<size){if(bytes[offset]!=64){skip();continue;}if(entries.size()==20){error="Music comment entry capacity exceeded";return false;}offset++;MusicComment entry;if(!line(entry.file,64)||!line(entry.title,66)){error="Invalid music comment heading";return false;}for(auto& text:entry.comments)if(!line(text,66)){error="Invalid music comment line";return false;}entries.push_back(std::move(entry));}
+ // The original parser accepted only 65 bytes per text line because its
+ // Japanese data peaked at 64. The official zh-CN patch legitimately contains
+ // one 66-byte GBK comment line; widen the dynamic std::string buffers so the
+ // translation loads (the renderer already accepts strings up to 1024 bytes).
+ while(offset<size){if(bytes[offset]!=64){skip();continue;}if(entries.size()==20){error="Music comment entry capacity exceeded";return false;}offset++;MusicComment entry;if(!line(entry.file,64)||!line(entry.title,256)){error="Invalid music comment heading";return false;}for(auto& text:entry.comments)if(!line(text,256)){error="Invalid music comment line";return false;}entries.push_back(std::move(entry));}
  if(entries.empty()){error="Empty music comment catalog";return false;}return true;
 }
 bool TitleMusicRoom::check(bool ok){if(!ok&&error.empty())error=visuals.error.empty()?animations.error:visuals.error;return ok;}

@@ -27,7 +27,7 @@ val minSdkLevel = (prop("th15.minSdk") ?: "21").toInt()
 val appChannel = (prop("th15.channel") ?: "release").also {
     if (it !in listOf("release", "dev", "debug")) throw GradleException("th15.channel $it: release, dev or debug")
 }
-val appVersion = prop("th15.versionName") ?: "0.2.2"
+val appVersion = prop("th15.versionName") ?: "0.2.3"
 val doMinify = (prop("th15.minify") ?: "false").toBoolean()
 
 // Set to true only after a real beautification pack AND its native loader are
@@ -92,7 +92,7 @@ android {
         applicationId = "com.zun.th15"
         minSdk = minSdkLevel
         targetSdk = 36
-        versionCode = (prop("th15.versionCode") ?: "202").toInt()
+        versionCode = (prop("th15.versionCode") ?: "203").toInt()
         versionName = appVersion
         ndk { abiFilters += abiList }
         externalNativeBuild { ndkBuild { } }

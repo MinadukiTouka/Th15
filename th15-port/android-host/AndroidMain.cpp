@@ -180,8 +180,16 @@ bool snapshot(){
     const bool ok=host::write_file(path,bmp);host::log("snapshot %s: %s",path.c_str(),ok?"ok":"failed");return ok;
 }
 
+#ifdef __ANDROID__
+void android_show_error(const std::string& message);
+#endif
 void fatal(const std::string& message){
     host::log("fatal: %s",message.c_str());
+#ifdef __ANDROID__
+    // Surface the actual reason in the Java activity as well as writing the
+    // persistent th15-android.log; previously init failures vanished silently.
+    android_show_error(message);
+#endif
     // Tear down the game (GL context, window, audio) so the console can take
     // the framebuffer, then wait for +.
     app.reset();SDL_Quit();
