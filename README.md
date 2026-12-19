@@ -35,20 +35,25 @@
 - **工具链复用**：只使用 `C:\th08-toolchain` 的 JDK 17、Gradle 9.8.2、SDK 36、
   NDK r27b 等已有二进制；依赖源码、Gradle 缓存、临时文件、APK 全在工作区。
   详细边界见 [环境与已有项目勘察](docs/01-环境与已有项目勘察.md)。
-- **最新手机测试包是 full**：`dist/th15-0.2.1-android-apk-full.apk`
-  （597,581,400 字节，SHA-256
-  `02e47bd9d3411558c198813ac15d94fbbd3d1e3813b26756c5b25905c7f39d6a`），
+- **最新手机测试包是 full**：`dist/th15-0.2.2-android-apk-full.apk`
+  （597,584,319 字节，SHA-256
+  `120de5a422ebf2f8b0ccbd8167296aa99c34b3d06d9da168f81ef9740b36eb52`），
   内含 `th15.dat` 77,453,661 B、`thbgm.dat` 490,441,728 B、`msgothic.ttc` 8,990,160 B
   与 `th15_zh.zip`，各自 SHA-256 与源文件一致。apksigner v1/v2、16 KB 对齐、
   包内差异包校验均通过。原 slim 文件是旧规则产物，**不要推到手机**；
   详情与尚未验证的项目见 [验证记录](docs/05-验证记录.md)。
+- **低端机性能修复（0.2.2）**：参照 TH10 的 1.1.0 优化，把原本逐批次
+  `glBufferSubData` 的顶点提交改为**整帧 arena + 绘制命令队列**，每帧一次分段
+  `glBufferData`（TH15 动态纹理更新会拆成约5段，零逐批上传）。Honor JDY-AN00
+  （Mali-G57）实测 146 个每秒样本，中位 **60.3 fps**，143/146 样本 ≥59 fps；
+  详见[低端机性能优化](docs/08-低端机性能优化.md)。启动页 `msgothic.ttc` 状态提示已删除。
 
 > 这是带真实图标和中文差异包的**开发构建**，不是“已经完整可玩的安卓版”。
 > 真机上的游戏启动、触控、音频、字体烘焙、性能、存档/回放回归都还不能算完成；
 > 美化包的实际内置与加载也必须等真实包和格式到达后再做。
 > 用户手机在操作期间持续被用于 QQ，本项目没有抢占；隔离模拟器无硬件加速、软件
-> TCG 启动失败，因此 **0.2.1 仍由用户自行真机测试**；本工具只构建、静态核对并安装，
-> 未启动或操作游戏，不代替真机手感/画面验收。
+> **0.2.2** 已由本工具在低端机上短暂运行并采集性能日志/截图，之后关闭回桌面。
+> 仅验证了启动页与标题画面的演示场景，不等于全部关卡/手感已完成验收。
 
 ## 目录
 
@@ -93,13 +98,13 @@ Set-Location "E:\水無月桐花\工程文件\东方绀珠传安卓移植"
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1
 ```
 
-当前脚本默认版本 `0.2.1`。**推手机命令必须带 `-BundleData`**：
+当前脚本默认版本 `0.2.2`。**推手机命令必须带 `-BundleData`**：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -BundleData -VersionName 0.2.1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -BundleData -VersionName 0.2.2
 ```
 
-它在 `game-data/th15/` 三件套齐全时产出 `dist/th15-0.2.1-android-apk-full.apk`；
+它在 `game-data/th15/` 三件套齐全时产出 `dist/th15-0.2.2-android-apk-full.apk`；
 缺任意一个文件 Gradle 会拒绝构建。不带 `-BundleData` 的产物仍自动内置字体，但不含
 原版数据/音乐，不能作为手机测试包。首次需要网络把 AGP 依赖取到工作区 `.gradle-home`；之后可复用缓存。脚本使用
 临时 `subst` ASCII 盘符绕过 Windows GNU make 的中文路径问题，并在 `finally`

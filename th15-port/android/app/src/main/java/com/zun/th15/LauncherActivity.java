@@ -142,7 +142,6 @@ public class LauncherActivity extends Activity {
         File dir = dataDir();
         File archive = new File(dir, "th15.dat");
         File bgm = new File(dir, "thbgm.dat");
-        File font = new File(dir, "msgothic.ttc");
 
         List<String> pending = missingBundled();
         if (archive.isFile() && pending.isEmpty()) {
@@ -163,8 +162,7 @@ public class LauncherActivity extends Activity {
         }
 
         detail.setText("数据目录：" + dir.getAbsolutePath()
-                + "\nthbgm.dat：" + (bgm.isFile() ? "有（可播放 BGM）" : "未放（游戏无声运行）")
-                + "\nmsgothic.ttc：" + (font.isFile() ? "有（原版排版）" : "未放（使用系统 CJK 字体）"));
+                + "\nthbgm.dat：" + (bgm.isFile() ? "有（可播放 BGM）" : "未放（游戏无声运行）"));
         language.setText("游戏内语言：" + languageName(LaunchSettings.gameLanguage(this)));
         handed.setText(labelForHandedness());
         cheat.setText(labelForCheatMove());

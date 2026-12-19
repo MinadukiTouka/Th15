@@ -8,7 +8,7 @@
 # original TH15 game data or music. Any APK pushed to the user's phone must use
 # -BundleData so it is the full data+music+font package; never push the slim one.
 param(
-  [string]$VersionName = "0.2.1",
+  [string]$VersionName = "0.2.2",
   [string]$Channel = "release",
   [string]$Abis = "arm64-v8a",
   [int]$MinSdk = 21,

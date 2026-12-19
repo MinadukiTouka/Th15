@@ -44,6 +44,20 @@ double window_start=0;u32 window_ticks=0;float measured_fps=60;
 // and replay acceleration (upstream's on-screen FPS figure).
 double presentation_start=-1;u32 presentation_frames=0;float presentation_fps=60;
 FrameCallback fps_drawing;
+touhou::sdl::Statistics perf_previous{};
+double perf_tick_seconds=0;u32 perf_ticks=0;
+
+void log_performance(float fps,u32 frames){
+    auto& s=app->graphics.backend.stats;
+    auto delta=[](u32 now,u32 before){return now-before;};
+    host::log("perf: %.1f fps frames=%u ticks=%u calls=%u batches=%u gl_draws=%u vertex_buffers=%u sub_uploads=%u uniforms=%u program_switches=%u vao_switches=%u texture_binds=%u step_ms=%.2f",
+        double(fps),frames,perf_ticks,delta(s.calls,perf_previous.calls),delta(s.batches,perf_previous.batches),
+        delta(s.drawCalls,perf_previous.drawCalls),delta(s.bufferCalls,perf_previous.bufferCalls),
+        delta(s.bufferSubUpdates,perf_previous.bufferSubUpdates),delta(s.uniformCalls,perf_previous.uniformCalls),
+        delta(s.programSwitches,perf_previous.programSwitches),delta(s.vaoSwitches,perf_previous.vaoSwitches),
+        delta(s.textureBinds,perf_previous.textureBinds),perf_tick_seconds*1000.0);
+    perf_previous=s;perf_tick_seconds=0;perf_ticks=0;
+}
 
 i32 draw_frame_rate(void*){
     if(!app||app->title||app->ending||!app->run)return 1;
@@ -274,6 +288,7 @@ int main(int argc,char** argv){
     constexpr double interval=touhou::sdl::FrameCadence::interval;
     double debt=0,previous=host::seconds();bool running=true,ok=true,foreground=true;
     presentation_start=previous;
+    perf_previous=app->graphics.backend.stats;
     while(running&&ok
 #ifdef __SWITCH__
           &&appletMainLoop()
@@ -291,11 +306,17 @@ int main(int argc,char** argv){
         u32 ticks=u32(std::floor((debt+interval*.5)/interval));ticks=std::min(4u,std::max(ticks,1u));
         debt=std::clamp(debt-ticks*interval,-interval*.5,.1);
         app->graphics.backend.defer=true;u32 completed=0;
+        const double tick_begin=host::seconds();
         for(u32 n=0;n<ticks&&ok;++n){ok=sample_and_tick();++completed;if(app->exiting)break;}
+        perf_tick_seconds+=host::seconds()-tick_begin;perf_ticks+=completed;
         if(ok&&snapshot_requested){snapshot_requested=false;snapshot();}
         app->graphics.backend.commit();app->graphics.backend.defer=false;app->audio_device.pump();
         if(ok&&completed)++presentation_frames;
-        const double elapsed=host::seconds()-presentation_start;if(elapsed>=1){presentation_fps=float(presentation_frames/elapsed);presentation_start=host::seconds();presentation_frames=0;}
+        const double elapsed=host::seconds()-presentation_start;if(elapsed>=1){
+            const u32 frames=presentation_frames;presentation_fps=float(frames/elapsed);
+            log_performance(presentation_fps,frames);
+            presentation_start=host::seconds();presentation_frames=0;
+        }
         if(ok&&app->exiting)running=false; // title menu Quit
     }
     if(!ok){fatal(app->failure.empty()?"game stopped":app->failure);return 1;}

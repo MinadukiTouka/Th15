@@ -17,3 +17,5 @@
 | D-013 | 不伪造英文包或第 7 张阶段标题贴图 | 已实施 | zip 实际没有英文游戏数据；用户确认英文日后版本补齐、当前只做中日；7 张阶段logo先回退 |
 | D-014 | 当前暂停真机/adb 测试 | 已确认（用户） | 用户说明 adb 正用于测试其他事项，先不要用；本阶段以工作区内构建和静态核对为准 |
 | D-015 | 给用户手机的包一律 full（数据+音乐+字体）；所有构建都内置字体 | 已确认（用户，长期规则） | 2026-12-19 用户明确“以后推我手机上的都得是含数据的 full 包，不管什么包都要内置字体”。Gradle 对所有包强制要求 `msgothic.ttc`；`-BundleData` 强制要求 `th15.dat`+`thbgm.dat`+`msgothic.ttc`。此前 D-014 的 adb 暂缓随后续授权安装而解除 |
+| D-016 | TH15 渲染提交移植 TH10 的整帧 arena + 命令队列 | 已实施并真机采集 | TH10 1.1.0 在同一荣耀低端机定位为 glBuffer 提交开销；TH15 原 `issue` 每批立即 upload。保留 TH15 的 renderScale/纹理脏区，在 changed/clear/copy/resample/read/release/present/commit/prepare 前 drain；实测 146 样本中位60.3 fps、sub_uploads=0 |
+| D-017 | 启动页不显示 msgothic 状态 | 已实施 | 字体已强制随所有包内置，用户明确提示无用；详情仅显示数据目录与 BGM，截图/DEX确认无提示 |
