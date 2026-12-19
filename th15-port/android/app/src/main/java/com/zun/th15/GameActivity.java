@@ -25,9 +25,11 @@ import org.libsdl.app.SDLActivity;
  */
 public class GameActivity extends SDLActivity {
     private Button menuButton;
+    private int appliedLanguage = -1;
 
     private static native void nativeTapEsc();
     private static native void nativeSetBeautification(boolean enabled);
+    private static native void nativeSetLanguage(int language);
 
     private static void tapEsc() {
         try {
@@ -49,6 +51,11 @@ public class GameActivity extends SDLActivity {
         // The native thread reads this while starting, so publish it before
         // SDL creates the surface and enters SDL_main.
         pushBeautification();
+        appliedLanguage = LaunchSettings.gameLanguageIndex(this);
+        try {
+            nativeSetLanguage(appliedLanguage);
+        } catch (Throwable ignored) {
+        }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         addOverlay();
         requestDisplayRefreshRate();
@@ -57,6 +64,14 @@ public class GameActivity extends SDLActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        // Language-specific fonts and overlaid textures are built once for the
+        // process. If the user changed language after an old game task survived
+        // in the background, close it so the next Start boots fresh resources.
+        int wanted = LaunchSettings.gameLanguageIndex(this);
+        if (appliedLanguage >= 0 && wanted != appliedLanguage) {
+            runOnUiThread(this::finish);
+            return;
+        }
         pushBeautification();
         requestDisplayRefreshRate();
     }

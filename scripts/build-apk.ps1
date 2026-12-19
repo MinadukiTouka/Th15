@@ -7,7 +7,7 @@
 # Default builds contain only engine code, our placeholder emblem and the
 # generated resources. They never bundle original TH15 game data or music.
 param(
-  [string]$VersionName = "0.1.0",
+  [string]$VersionName = "0.2.0",
   [string]$Channel = "release",
   [string]$Abis = "arm64-v8a",
   [int]$MinSdk = 21,

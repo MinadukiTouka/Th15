@@ -11,6 +11,10 @@ import android.content.SharedPreferences;
 final class LaunchSettings {
     private static final String PREFS = "launcher";
     private static final String KEY_BEAUTIFICATION = "beautification_enabled";
+    private static final String KEY_GAME_LANGUAGE = "game_language";
+    static final String LANG_JA = "ja";
+    static final String LANG_EN = "en";
+    static final String LANG_ZH = "zh";
 
     private LaunchSettings() {}
 
@@ -25,6 +29,32 @@ final class LaunchSettings {
 
     static void setBeautificationEnabled(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_BEAUTIFICATION, enabled && isBeautificationAvailable()).apply();
+    }
+
+    static boolean isGameLanguageAvailable(String id) {
+        if (LANG_JA.equals(id)) return true;
+        if (LANG_ZH.equals(id)) return BuildConfig.I18N_ZH_AVAILABLE;
+        if (LANG_EN.equals(id)) return BuildConfig.I18N_EN_AVAILABLE;
+        return false;
+    }
+
+    static String gameLanguage(Context context) {
+        String id = prefs(context).getString(KEY_GAME_LANGUAGE, LANG_JA);
+        return isGameLanguageAvailable(id) ? id : LANG_JA;
+    }
+
+    static void setGameLanguage(Context context, String id) {
+        if (isGameLanguageAvailable(id)) {
+            prefs(context).edit().putString(KEY_GAME_LANGUAGE, id).apply();
+        }
+    }
+
+    /** Native order: 0 Japanese, 1 English, 2 Simplified Chinese. */
+    static int gameLanguageIndex(Context context) {
+        String id = gameLanguage(context);
+        if (LANG_EN.equals(id)) return 1;
+        if (LANG_ZH.equals(id)) return 2;
+        return 0;
     }
 
     private static SharedPreferences prefs(Context context) {

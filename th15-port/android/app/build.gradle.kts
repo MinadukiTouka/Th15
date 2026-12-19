@@ -27,13 +27,18 @@ val minSdkLevel = (prop("th15.minSdk") ?: "21").toInt()
 val appChannel = (prop("th15.channel") ?: "release").also {
     if (it !in listOf("release", "dev", "debug")) throw GradleException("th15.channel $it: release, dev or debug")
 }
-val appVersion = prop("th15.versionName") ?: "0.1.0"
+val appVersion = prop("th15.versionName") ?: "0.2.0"
 val doMinify = (prop("th15.minify") ?: "false").toBoolean()
 
 // Set to true only after a real beautification pack AND its native loader are
 // integrated. The UI switch remains visible but disabled until then; never
 // advertise a skin that is not actually present in the APK.
 val beautificationAvailable = false
+// Built-in i18n diff packs. Only the Chinese patch is present in the supplied
+// three-language archive; the English flag becomes true automatically once a
+// reviewed localization/assets/i18n/th15_en.zip is added to the workspace.
+val i18nZhAvailable = File(portDir, "localization/assets/i18n/th15_zh.zip").isFile
+val i18nEnAvailable = File(portDir, "localization/assets/i18n/th15_en.zip").isFile
 
 // Optional local-development bundling: place user-supplied th15.dat (and
 // optional thbgm.dat / msgothic.ttc / cp932 text tables) in game-data/th15/.
@@ -89,7 +94,7 @@ android {
         applicationId = "com.zun.th15"
         minSdk = minSdkLevel
         targetSdk = 36
-        versionCode = (prop("th15.versionCode") ?: "100").toInt()
+        versionCode = (prop("th15.versionCode") ?: "200").toInt()
         versionName = appVersion
         ndk { abiFilters += abiList }
         externalNativeBuild { ndkBuild { } }
@@ -140,6 +145,7 @@ android {
             // SDL2's Java glue comes from the copied dependency, never from the
             // adjacent TH10 project at build time.
             java.srcDir(File(thirdPartyDir, "SDL2/android-project/app/src/main/java"))
+            assets.srcDir(File(portDir, "localization/assets"))
         }
     }
 
@@ -151,6 +157,8 @@ android {
 // Add the availability flag after the android block so it applies to every
 // build type. Keep the gate false until the supplied pack is actually wired.
 android.defaultConfig.buildConfigField("boolean", "BEAUTIFICATION_PACK_AVAILABLE", beautificationAvailable.toString())
+android.defaultConfig.buildConfigField("boolean", "I18N_ZH_AVAILABLE", i18nZhAvailable.toString())
+android.defaultConfig.buildConfigField("boolean", "I18N_EN_AVAILABLE", i18nEnAvailable.toString())
 
 androidComponents {
     onVariants { v ->

@@ -1,5 +1,6 @@
 #include "ApplicationState.hpp"
 #include "SdlCompat.hpp"
+#include "Language.hpp"
 #include "Platform.hpp"
 #include <algorithm>
 #include <cstring>
@@ -24,6 +25,17 @@ bool ApplicationState::fail(const std::string& why){if(failure.empty())failure=w
 bool ApplicationState::read(const std::string& name,std::vector<u8>& bytes){
  const auto at=name.find_last_of("/\\");const auto base=name.substr(at==std::string::npos?0:at+1);
  if(base.empty()||base=="."||base=="..")return fail("Invalid game asset name");
+ // Built-in language diff pack: files fetched by the launcher live in
+ // <data>/patches/<lang>/data/. They take priority over the Japanese base
+ // archive; an entry absent from the pack falls through to the untouched base.
+ if(host::current_language()!=host::GameLanguage::Japanese){
+  const std::string patch=host::paths().data+"/patches/"+host::language_code()+"/data/"+base;
+  if(host::exists(patch)){
+   if(!host::read_file(patch,bytes,64*1024*1024))return fail("Unable to read language diff asset: "+base);
+   if(bytes.size()<=1024*1024&&base.size()>=4&&base.substr(base.size()-4)!=".wav"&&base.substr(base.size()-4)!=".anm")resource_cache[base]=bytes;
+   return true;
+  }
+ }
  const auto found=resource_cache.find(base);if(found!=resource_cache.end()){bytes=found->second;return true;}
  if(!archive_bytes.empty()){const auto entry=archive_names.find(base);if(entry==archive_names.end()||!archive.read(entry->second,bytes))return fail("Missing or invalid archive entry: "+base);if(bytes.size()<=1024*1024&&base.size()>=4&&base.substr(base.size()-4)!=".wav"&&base.substr(base.size()-4)!=".anm")resource_cache.emplace(base,bytes);return true;}
  size_t size=0;auto* data=static_cast<u8*>(SDL_LoadFile(host::paths().data_file(base.c_str()).c_str(),&size));if(!data)return fail("Missing game asset: "+base);
@@ -31,6 +43,10 @@ bool ApplicationState::read(const std::string& name,std::vector<u8>& bytes){
 }
 bool ApplicationState::initialize(bool device){
  if(initialized)return fail("Application already initialized");
+ if(host::current_language()!=host::GameLanguage::Japanese){
+  const std::string marker=host::paths().data+"/patches/"+host::language_code()+"/.complete";
+  if(!host::exists(marker))return fail(std::string("Selected language diff pack is missing or incomplete: ")+host::language_code());
+ }
  // Switch port: th15.dat comes from the data folder (see Platform.cpp).
  const auto archive_path=host::paths().data_file("th15.dat");
  if(SDL_GetPathInfo(archive_path.c_str(),nullptr)){

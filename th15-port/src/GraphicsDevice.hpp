@@ -5,6 +5,9 @@
 #include <functional>
 #include <map>
 namespace th15::sdl {
+// Host layer: replace embedded ANM textures from <data>/patches/<lang>/data/
+// when a built-in language diff pack is active. No-op for untouched Japanese.
+void localize_anm_textures(AnmResource&);
 class GraphicsDevice final:public ZunGraphics {
     struct Texture {TextureImage image;u32 revision=0,renderScale=1;};
     std::map<u32,Texture> textures;

@@ -38,3 +38,5 @@
 *.keystore
 *.jks
 *.props
+__pycache__/
+*.pyc

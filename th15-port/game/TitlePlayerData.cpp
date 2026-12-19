@@ -1,13 +1,14 @@
 #include "TitlePlayerData.hpp"
 #include "LegacyTextFormat.hpp"
+#include "../src/Language.hpp"
 #include <cstdio>
 namespace th15 {
 namespace {
 constexpr u8 spell_ranks[]={2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,4,4,4,4,4,4,4,4,4,4,4,4,4};
 constexpr const char* stages[]={"test   ","Stage 1","Stage 2","Stage 3","Stage 4","Stage 5","Stage 6","Extra  ","Clear  ","ExClear"};
 std::string short_name(const char* p){u32 n=0;while(n<8&&p[n])n++;return {p,n};}
-std::string full_digit(i32 n){std::string value;value+=char(0x82);value+=char(0x4f+n);return value;}
-std::string full_space(){return {char(0x81),char(0x40)};}
+std::string full_digit(i32 n){std::string value;if(th15::host::uses_gbk()){value+=char(0xA3);value+=char(0xB0+n);}else{value+=char(0x82);value+=char(0x4f+n);}return value;}
+std::string full_space(){return th15::host::uses_gbk()?std::string{char(0xA1),char(0xA1)}:std::string{char(0x81),char(0x40)};}
 }
 bool TitlePlayerData::check(bool ok,const char* why){if(!ok&&error.empty())error=why;return ok;}
 bool TitlePlayerData::visual(bool ok){return check(ok,visuals.error.c_str());}
@@ -19,7 +20,7 @@ bool TitlePlayerData::paint(){
  while(index<119&&displayed_spells<10){if(spell_ranks[index]!=ranks.cursor){index++;continue;}
   const auto& aggregate=records.characters[4].modes[0].spells[index];const auto& personal=records.characters[state.menu.cursor/2].modes[state.menu.cursor%2].spells[index];const i32 number=index+1;std::string digits=(number>=100?full_digit(number/100):full_space())+(number>=10?full_digit((number/10)%10):full_space())+full_digit(number%10);
   std::string label;u32 color;
-  if(!aggregate.attempts[0]){for(i32 n=0;n<21;n++){label+=char(0x81);label+=char(0x48);}color=0x808080;}
+  if(!aggregate.attempts[0]){for(i32 n=0;n<21;n++){if(th15::host::uses_gbk()){label+=char(0xA3);label+=char(0xBF);}else{label+=char(0x81);label+=char(0x48);}}color=0x808080;}
   else {u32 length=0;while(length<aggregate.name.size()&&aggregate.name[length])length++;if(length>=aggregate.name.size())return check(false,"Player Data spell name unterminated");label.assign(aggregate.name.data(),length);if(length<42){for(u32 n=0;n<(41-length)/2+1;n++)label+=full_space();}color=personal.captures[0]?0xffff80:0xefefef;}
   char tail[64];std::snprintf(tail,sizeof tail," %4d/%4d",personal.captures[0],personal.attempts[0]);if(!bitmap(displayed_spells,"No."+digits+" "+label+tail,color))return false;displayed_spells++;index++;
  }

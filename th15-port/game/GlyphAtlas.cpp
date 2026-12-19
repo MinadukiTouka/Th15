@@ -18,7 +18,8 @@ bool GlyphAtlas::ready()const{return !encoding.empty()&&!blend.empty();}
 bool GlyphAtlas::draw(TextureImage& image,i32 x,i32 y,u32 font,u32 color,const std::string& text){
     if(!ready()||font>=13||fonts[font].empty()||image.format!=touhou::graphics::PixelFormat::Argb4444||image.pitch<image.width*2||image.pixels.size()<u64(image.pitch)*image.height)return false;
     const auto& f=fonts[font];const u32 count=read<u32>(f.data()+16),bits=read<u32>(f.data()+28),mask=(1u<<bits)-1;const u8* p=reinterpret_cast<const u8*>(text.data()),*end=p+text.size();
-    while(p<end&&*p){u32 bytes=*p++;if((bytes>=0x81&&bytes<=0x9f)||(bytes>=0xe0&&bytes<=0xfc)){if(p<end&&*p)bytes=(bytes<<8)|*p++;}
+    while(p<end&&*p){u32 bytes=*p++;if(gbk){if(bytes>=0x81&&bytes<=0xfe&&p<end&&*p)bytes=(bytes<<8)|*p++;}
+        else if((bytes>=0x81&&bytes<=0x9f)||(bytes>=0xe0&&bytes<=0xfc)){if(p<end&&*p)bytes=(bytes<<8)|*p++;}
         u32 code=read<u16>(encoding.data()+bytes*2),lo=0,hi=count;
         for(u32 attempt=0;attempt<2;++attempt){lo=0;hi=count;while(lo<hi){u32 mid=(lo+hi)/2;if(read<u32>(f.data()+32+mid*20)<code)lo=mid+1;else hi=mid;}if(lo<count&&read<u32>(f.data()+32+lo*20)==code)break;code=0x30fb;}
         if(lo>=count||read<u32>(f.data()+32+lo*20)!=code)return false;

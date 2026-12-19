@@ -1,4 +1,5 @@
 #include "TitleMusicRoom.hpp"
+#include "../src/Language.hpp"
 #include <cmath>
 #include <cstdio>
 namespace th15 {
@@ -16,7 +17,7 @@ bool TitleMusicRoom::create_entries(){
  const i32 start=2*state.age.current-2,end=2*state.age.current;float y=float(float(float(96.f-float(float(scroll)*20.f))+float(state.age.current*40-40))*2.f);
  for(i32 i=start;i<end&&i<i32(catalog.count());i++){
   if(i<0){error="Music Room entered before its first frame";return false;}auto& handle=state.handles[220+i];handle=animations.create(title_bank,176+i,-1,0);auto* vm=animations.registry.find(handle);if(!vm)return check(false);
-  std::string caption=catalog.entry(i)->title;if(!unlocked[i]){char number[16];std::snprintf(number,sizeof number,"No.%2d  ",i+1);caption=number;for(i32 j=0;j<11;j++){caption+=char(0x81);caption+=char(0x48);}}
+  std::string caption=catalog.entry(i)->title;if(!unlocked[i]){char number[16];std::snprintf(number,sizeof number,"No.%2d  ",i+1);caption=number;for(i32 j=0;j<11;j++){if(th15::host::uses_gbk()){caption+=char(0xA3);caption+=char(0xBF);}else{caption+=char(0x81);caption+=char(0x48);}}}
   if(!text(handle,caption,0xffffff)||!check(animations.pause(handle,i<scroll||i>=scroll+10)))return false;
   const float x=state.menu.cursor==i?float(double(128.f)-8.):128.f;const Vec3 target{x,y,0};auto& p=vm->interpolators.position;p.control1={};p.control2={};p.begin(4,0,{vm->variables.position.x,vm->variables.position.y,vm->variables.position.z},{target.x,target.y,target.z});
   y=float(y+40.f);if(!interrupt(handle,state.menu.cursor==i?2:3))return false;

@@ -5,6 +5,7 @@
 // file supplies the Android lifecycle, app-private storage, touch-to-keyboard
 // policy and the JNI hooks used by GameActivity.
 #include "ApplicationState.hpp"
+#include "Language.hpp"
 #include "LoadingScreen.hpp"
 #include "Platform.hpp"
 #include "SdlCompat.hpp"
@@ -227,6 +228,10 @@ bool start(){
 }
 
 #ifdef __ANDROID__
+extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetLanguage(JNIEnv*,jclass,jint index){
+    using th15::host::GameLanguage;
+    th15::host::set_language(index==1?GameLanguage::English:index==2?GameLanguage::SimplifiedChinese:GameLanguage::Japanese);
+}
 extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeTapEsc(JNIEnv*,jclass){
     th15::sdl::request_escape();
 }
@@ -242,7 +247,7 @@ int main(int argc,char** argv){
     padConfigureInput(1,HidNpadStyleSet_NpadStandard);padInitializeDefault(&pad);
     appletSetFocusHandlingMode(AppletFocusHandlingMode_SuspendHomeSleep);
 #endif
-    host::log("th15-android: data %s",host::paths().data.c_str());
+    host::log("th15-android: data %s language %s",host::paths().data.c_str(),host::language_code());
     host::log("th15-android: beautification requested=%d (pack loader pending)",beautification_requested?1:0);
     if(!host::exists(host::paths().data_file("th15.dat"))){fatal("th15.dat not found");return 1;}
     if(!start()){fatal(app?app->failure:"start-up failed");return 1;}

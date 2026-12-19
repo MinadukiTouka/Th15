@@ -1,11 +1,66 @@
 #include "GraphicsDevice.hpp"
+#include "Language.hpp"
+#include "Platform.hpp"
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
 #define STBI_NO_STDIO
 #define STBI_MAX_DIMENSIONS 4096
 #include "../portable/sdl/third_party/stb_image.h"
 #include <algorithm>
+#include <unordered_set>
 namespace th15::sdl {
+namespace {
+// Convert an RGBA region from a translated PNG slice into the same packed
+// pixel layout as the embedded ANM texture it replaces. The formats observed
+// in the supplied zh-CN pack are exactly 1 (BGRA8), 3 (RGB565), 5 (ARGB4444).
+bool override_pixels(const AnmTexture& base,const unsigned char* rgba,u32 png_width,u32 png_height,u32 left,u32 width,std::vector<u8>& out){
+    const u32 w=base.pixel_width,h=base.pixel_height;
+    if(!w||!h||!width||width!=w||h!=png_height||left+width>png_width)return false;
+    const u32 channels=base.pixel_format==1?4:base.pixel_format==3||base.pixel_format==5?2:0;
+    if(!channels)return false;
+    out.resize(size_t(w)*h*channels);
+    for(u32 y=0;y<h;++y)for(u32 x=0;x<w;++x){
+        const unsigned char* s=rgba+(size_t(y)*png_width+left+x)*4;const u32 r=s[0],g=s[1],b=s[2],a=s[3];unsigned char* d=out.data()+(size_t(y)*w+x)*channels;
+        if(base.pixel_format==1){d[0]=b;d[1]=g;d[2]=r;d[3]=a;}
+        else {
+            const u16 value=base.pixel_format==5
+                ?u16(((a>>4)<<12)|((r>>4)<<8)|((g>>4)<<4)|(b>>4))
+                :u16(((r>>3)<<11)|((g>>2)<<5)|(b>>3));
+            d[0]=u8(value);d[1]=u8(value>>8);
+        }
+    }
+    return true;
+}
+}
+
+void localize_anm_textures(AnmResource& file){
+    if(host::current_language()==host::GameLanguage::Japanese)return;
+    const std::string root=host::paths().data+"/patches/"+host::language_code()+"/data/";
+    if(!host::exists(root))return;
+    std::unordered_set<std::string> done;
+    for(const auto& first:file.textures){
+        if(first.kind!=AnmTexture::Kind::Embedded||first.name.empty()||!done.insert(first.name).second)continue;
+        const std::string path=root+first.name;if(!host::exists(path))continue;
+        std::vector<u8> png;if(!host::read_file(path,png,64*1024*1024)){host::log("i18n: cannot read texture override %s",first.name.c_str());continue;}
+        int width=0,height=0,channels=0;auto* rgba=stbi_load_from_memory(png.data(),int(png.size()),&width,&height,&channels,4);
+        if(!rgba){host::log("i18n: invalid texture override %s: %s",first.name.c_str(),stbi_failure_reason());continue;}
+        std::vector<size_t> group,flat;u32 total_width=0;bool stripes=true;
+        for(size_t i=0;i<file.textures.size();++i){const auto& t=file.textures[i];if(t.kind!=AnmTexture::Kind::Embedded||t.name!=first.name)continue;
+            flat.push_back(i);total_width+=t.pixel_width;if(t.pixel_height!=u32(height))stripes=false;
+        }
+        // Only horizontal stripes (sum of widths, one common height) or a
+        // same-size single texture are accepted. Anything else safely falls
+        // back to the original Japanese texture.
+        if(!(stripes&&int(total_width)==width)){host::log("i18n: texture override %s uses an unsupported atlas layout; base kept",first.name.c_str());stbi_image_free(rgba);continue;}
+        std::vector<std::vector<u8>> converted;converted.reserve(flat.size());u32 offset=0;bool ok=true;
+        for(size_t index:flat){std::vector<u8> pixels;if(!override_pixels(file.textures[index],rgba,u32(width),u32(height),offset,file.textures[index].pixel_width,pixels)){ok=false;break;}converted.push_back(std::move(pixels));offset+=file.textures[index].pixel_width;}
+        stbi_image_free(rgba);
+        if(!ok){host::log("i18n: texture override %s pixel format not supported; base kept",first.name.c_str());continue;}
+        for(size_t n=0;n<flat.size();++n)file.textures[flat[n]].pixels=std::move(converted[n]);
+        host::log("i18n: %s texture %s (%u slices)",host::language_code(),first.name.c_str(),unsigned(flat.size()));
+    }
+}
+
 bool GraphicsDevice::clear_image(u32 handle){auto* target=pixels(handle);if(!target||target->pixels.empty()){error="Image upload surface unavailable";return false;}backend.flush();std::fill(target->pixels.begin(),target->pixels.end(),u8(0));changed(handle);return true;}
 bool GraphicsDevice::upload_png(u32 handle,const u8* bytes,u32 size){auto* target=pixels(handle);if(!target||!bytes||!size||size>64*1024*1024){error="Invalid image upload";return false;}i32 width=0,height=0,channels=0;auto* rgba=stbi_load_from_memory(bytes,i32(size),&width,&height,&channels,4);if(!rgba){error=stbi_failure_reason();return false;}
  // BGRA and ARGB4444 image targets need only one final image allocation. Preserve

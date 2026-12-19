@@ -1,6 +1,7 @@
 package com.zun.th15;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.res.AssetFileDescriptor;
 import android.graphics.Typeface;
@@ -13,6 +14,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -39,6 +41,7 @@ public class LauncherActivity extends Activity {
     private TextView progress;
     private TextView packStatus;
     private Button play;
+    private Button language;
     private Switch beautify;
 
     @Override
@@ -61,11 +64,16 @@ public class LauncherActivity extends Activity {
         root.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("～ Legacy of Lunatic Kingdom  ·  Android 移植骨架");
+        subtitle.setText("～ Legacy of Lunatic Kingdom  ·  Android 移植 · 原版 1.00b");
         subtitle.setTextSize(13f);
         subtitle.setTextColor(0xFFAAB6CC);
         subtitle.setPadding(0, dp(4), 0, dp(18));
         root.addView(subtitle);
+
+        language = button("");
+        language.setOnClickListener(v -> showLanguageDialog());
+        root.addView(language);
+        root.addView(verticalGap(8));
 
         root.addView(card(status = text(18f, 0xFFF3F4F7)));
         root.addView(card(detail = text(13f, 0xFFAAB6CC)));
@@ -155,6 +163,7 @@ public class LauncherActivity extends Activity {
         detail.setText("数据目录：" + dir.getAbsolutePath()
                 + "\nthbgm.dat：" + (bgm.isFile() ? "有（可播放 BGM）" : "未放（游戏无声运行）")
                 + "\nmsgothic.ttc：" + (font.isFile() ? "有（原版排版）" : "未放（使用系统 CJK 字体）"));
+        language.setText("游戏内语言：" + languageName(LaunchSettings.gameLanguage(this)));
         if (!pending.isEmpty()) {
             StringBuilder names = new StringBuilder();
             for (String name : pending) {
@@ -182,7 +191,71 @@ public class LauncherActivity extends Activity {
             extractThenPlay(pending);
             return;
         }
-        startGame();
+        prepareLanguageAndPlay();
+    }
+
+    private String languageName(String id) {
+        if (LaunchSettings.LANG_ZH.equals(id)) return "简体中文（内置差异包）";
+        if (LaunchSettings.LANG_EN.equals(id)) return "English（内置差异包）";
+        return "日本語（原版基底）";
+    }
+
+    private void showLanguageDialog() {
+        final String[] ids = {LaunchSettings.LANG_JA, LaunchSettings.LANG_EN, LaunchSettings.LANG_ZH};
+        final String[] labels = {
+                "日本語（原版日文基底）",
+                LaunchSettings.isGameLanguageAvailable(LaunchSettings.LANG_EN)
+                        ? "English（内置差异包）" : "English（英文差异包未找到）",
+                LaunchSettings.isGameLanguageAvailable(LaunchSettings.LANG_ZH)
+                        ? "简体中文（内置差异包）" : "简体中文（差异包未找到）"
+        };
+        String current = LaunchSettings.gameLanguage(this);
+        int checked = 0;
+        for (int i = 0; i < ids.length; i++) if (ids[i].equals(current)) checked = i;
+        new AlertDialog.Builder(this)
+                .setTitle("游戏内语言")
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    String id = ids[which];
+                    if (!LaunchSettings.isGameLanguageAvailable(id)) {
+                        Toast.makeText(this, "此语言的内置差异包尚未提供；当前素材包中没有英文游戏数据。",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    LaunchSettings.setGameLanguage(this, id);
+                    dialog.dismiss();
+                    refresh();
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    /**
+     * Verify/extract the selected built-in diff pack before starting the native
+     * activity. Japanese needs no patch; a failed pack never starts silently
+     * in the wrong language.
+     */
+    private void prepareLanguageAndPlay() {
+        final String selected = LaunchSettings.gameLanguage(this);
+        if (LaunchSettings.LANG_JA.equals(selected)) {
+            startGame();
+            return;
+        }
+        play.setEnabled(false);
+        progress.setText("正在准备内置语言差异包…");
+        new Thread(() -> {
+            try {
+                PatchInstaller.installIfNeeded(getApplicationContext(), dataDir(), selected);
+                runOnUiThread(() -> {
+                    progress.setText("语言差异包已就绪");
+                    startGame();
+                });
+            } catch (final IOException e) {
+                runOnUiThread(() -> {
+                    progress.setText("语言差异包准备失败：" + e.getMessage());
+                    play.setEnabled(true);
+                });
+            }
+        }, "th15-i18n").start();
     }
 
     private void startGame() {
@@ -236,7 +309,7 @@ public class LauncherActivity extends Activity {
                 runOnUiThread(() -> {
                     progress.setText("内置数据已释放");
                     refresh();
-                    startGame();
+                    prepareLanguageAndPlay();
                 });
             } catch (final IOException e) {
                 runOnUiThread(() -> {
