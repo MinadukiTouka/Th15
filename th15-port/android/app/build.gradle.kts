@@ -1,0 +1,165 @@
+// TH15 Android app module (package com.zun.th15).
+//
+//   gradle.bat -p android assembleRelease -Pth15.versionName=0.1.0 -Pth15.versionCode=100
+//
+// Native side: ndk-build (same SDL2 + FreeType arrangement as the TH10 port;
+// see src/main/jni/Android.mk for why this host uses ndk-build).
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.TaskAction
+import java.util.Properties
+
+plugins {
+    id("com.android.application")
+}
+
+val repoDir: File = rootDir.parentFile          // .../th15-port
+val portDir: File = repoDir.parentFile          // workspace root
+val thirdPartyDir: File = File(portDir, "third_party")
+
+fun prop(name: String): String? = (findProperty(name) as String?)?.takeIf { it.isNotBlank() }
+
+val abiList = (prop("th15.abis") ?: "arm64-v8a").split(',').map { it.trim() }.filter { it.isNotEmpty() }
+val minSdkLevel = (prop("th15.minSdk") ?: "21").toInt()
+val appChannel = (prop("th15.channel") ?: "release").also {
+    if (it !in listOf("release", "dev", "debug")) throw GradleException("th15.channel $it: release, dev or debug")
+}
+val appVersion = prop("th15.versionName") ?: "0.1.0"
+val doMinify = (prop("th15.minify") ?: "false").toBoolean()
+
+// Set to true only after a real beautification pack AND its native loader are
+// integrated. The UI switch remains visible but disabled until then; never
+// advertise a skin that is not actually present in the APK.
+val beautificationAvailable = false
+
+// Optional local-development bundling: place user-supplied th15.dat (and
+// optional thbgm.dat / msgothic.ttc / cp932 text tables) in game-data/th15/.
+// They are copied into assets/data only when -Pth15.bundleData=true. Public
+// default builds never include original game data.
+fun bundledDataFiles(): List<File> {
+    if (!(prop("th15.bundleData") ?: "false").toBoolean()) return emptyList()
+    val dir = File(prop("th15.data") ?: File(portDir, "game-data/th15").path)
+    val names = listOf("th15.dat", "thbgm.dat", "msgothic.ttc")
+    val out = mutableListOf<File>()
+    for (name in names) {
+        val f = File(dir, name)
+        if (f.isFile) out.add(f)
+    }
+    if (out.none { it.name == "th15.dat" }) throw GradleException("th15.bundleData: no th15.dat in $dir")
+    return out
+}
+
+abstract class BundleDataAssets : DefaultTask() {
+    @get:InputFiles abstract val files: ConfigurableFileCollection
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun run() {
+        val out = outputDir.get().asFile
+        out.deleteRecursively()
+        out.mkdirs()
+        files.files.forEach { it.copyTo(File(out, it.name.lowercase()), overwrite = true) }
+    }
+}
+
+fun keyConfig(): Map<String, Any> {
+    prop("th15.keystore")?.let { path ->
+        val f = File(path).absoluteFile
+        if (!f.isFile) throw GradleException("no keystore properties file $path")
+        val p = Properties().apply { f.inputStream().use { load(it) } }
+        fun v(k: String) = p.getProperty(k)?.trim() ?: throw GradleException("$path: missing $k")
+        val store = File(v("storeFile")).let { if (it.isAbsolute) it else File(f.parentFile, it.path) }
+        if (!store.isFile) throw GradleException("keystore named by $path not found")
+        return mapOf("file" to store, "storePass" to v("storePassword"), "alias" to v("keyAlias"), "keyPass" to v("keyPassword"))
+    }
+    val ks = File(prop("th15.debugKey") ?: File(portDir, "secrets/debug.keystore").path).absoluteFile
+    if (!ks.isFile) throw GradleException("debug keystore $ks is missing; run scripts/build-apk.ps1 once or create it under secrets/")
+    return mapOf("file" to ks, "storePass" to "android", "alias" to "th15debug", "keyPass" to "android")
+}
+
+android {
+    namespace = "com.zun.th15"
+    compileSdk = 36
+    ndkVersion = "27.1.12297006"
+
+    defaultConfig {
+        applicationId = "com.zun.th15"
+        minSdk = minSdkLevel
+        targetSdk = 36
+        versionCode = (prop("th15.versionCode") ?: "100").toInt()
+        versionName = appVersion
+        ndk { abiFilters += abiList }
+        externalNativeBuild { ndkBuild { } }
+    }
+
+    externalNativeBuild {
+        ndkBuild { path = file("src/main/jni/Android.mk") }
+    }
+
+    signingConfigs {
+        create("th15") {
+            val k = keyConfig()
+            storeFile = k["file"] as File
+            storePassword = k["storePass"] as String
+            keyAlias = k["alias"] as String
+            keyPassword = k["keyPass"] as String
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = doMinify
+            isShrinkResources = doMinify
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("th15")
+            if (appChannel != "release") applicationIdSuffix = ".$appChannel"
+            buildConfigField("String", "CHANNEL", "\"$appChannel\"")
+        }
+        debug {
+            applicationIdSuffix = ".debug"
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("th15")
+            buildConfigField("String", "CHANNEL", "\"debug\"")
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        getByName("main") {
+            // SDL2's Java glue comes from the copied dependency, never from the
+            // adjacent TH10 project at build time.
+            java.srcDir(File(thirdPartyDir, "SDL2/android-project/app/src/main/java"))
+        }
+    }
+
+    packaging { jniLibs { useLegacyPackaging = false } }
+    androidResources { noCompress += listOf("dat", "ttc", "ogg", "wav", "png", "jpg") }
+    lint { checkReleaseBuilds = false; abortOnError = false }
+}
+
+// Add the availability flag after the android block so it applies to every
+// build type. Keep the gate false until the supplied pack is actually wired.
+android.defaultConfig.buildConfigField("boolean", "BEAUTIFICATION_PACK_AVAILABLE", beautificationAvailable.toString())
+
+androidComponents {
+    onVariants { v ->
+        val cap = v.name.replaceFirstChar { it.uppercase() }
+        val task = tasks.register<BundleDataAssets>("bundleDataAssets$cap") {
+            files.from(bundledDataFiles())
+        }
+        v.sources.assets?.addGeneratedSourceDirectory(task, BundleDataAssets::outputDir)
+    }
+}
+
+dependencies { }

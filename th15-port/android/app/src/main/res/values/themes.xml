@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Flat dark launcher; the game activity supplies its own fullscreen theme. -->
+    <style name="Theme.Th15" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF0D111C</item>
+        <item name="android:statusBarColor">#FF0D111C</item>
+        <item name="android:navigationBarColor">#FF0D111C</item>
+        <item name="android:colorAccent">#FFF6D58A</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>

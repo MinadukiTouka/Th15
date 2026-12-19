@@ -1,0 +1,40 @@
+# Research clones are pinned, read-only references kept beside the port source.
+/.references/
+
+# Local tool state: binaries are read from C:\th08-toolchain, writable caches
+# and temporary files stay here. None of these are source deliverables.
+/.gradle-home/
+/.android/
+/.build-tmp/
+/th15-port/android/.gradle/
+/th15-port/android/build/
+/th15-port/android/app/build/
+/th15-port/android/app/.cxx/
+/th15-port/android/app/src/main/obj/
+/th15-port/android/app/src/main/libs/
+*.iml
+.idea/
+
+# Vendored dependency snapshots (large; restore from the recorded versions).
+/third_party/SDL2/
+/third_party/freetype/
+
+# User-supplied original game data and local "-full" development bundles.
+/game-data/th15/*
+!/game-data/th15/README.md
+
+# The third-party beautification pack is pending delivery. Keep its notes,
+# never commit a received pack until its redistribution terms are confirmed.
+/beautification/*
+!/beautification/README.md
+
+# Keys and build artifacts are kept locally, never committed.
+/secrets/*
+!/secrets/README.md
+/dist/*
+!/dist/README.md
+*.apk
+*.aab
+*.keystore
+*.jks
+*.props

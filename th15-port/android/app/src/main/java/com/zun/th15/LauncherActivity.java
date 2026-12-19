@@ -1,0 +1,333 @@
+package com.zun.th15;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.content.res.AssetFileDescriptor;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Switch;
+import android.widget.TextView;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * TH15 Android launcher.
+ *
+ * The first-pass launcher deliberately stays dependency-free (framework views
+ * only), like the TH10 port. It checks the user's own files, shows where they
+ * belong and exposes the optional third-party beautification switch. The
+ * switch is disabled while no actual pack is installed: the scaffold does not
+ * pretend that a visual pack exists.
+ */
+public class LauncherActivity extends Activity {
+    /** Optional local-development assets produced by -BundleData. */
+    private static final String[] BUNDLED = {"th15.dat", "thbgm.dat", "msgothic.ttc"};
+
+    private TextView status;
+    private TextView detail;
+    private TextView progress;
+    private TextView packStatus;
+    private Button play;
+    private Switch beautify;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(22), dp(24), dp(22), dp(24));
+        root.setBackgroundColor(0xFF0D111C);
+        scroll.addView(root);
+
+        TextView title = new TextView(this);
+        title.setText("東方紺珠伝");
+        title.setTextSize(28f);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(0xFFFFF6D9);
+        root.addView(title);
+
+        TextView subtitle = new TextView(this);
+        subtitle.setText("～ Legacy of Lunatic Kingdom  ·  Android 移植骨架");
+        subtitle.setTextSize(13f);
+        subtitle.setTextColor(0xFFAAB6CC);
+        subtitle.setPadding(0, dp(4), 0, dp(18));
+        root.addView(subtitle);
+
+        root.addView(card(status = text(18f, 0xFFF3F4F7)));
+        root.addView(card(detail = text(13f, 0xFFAAB6CC)));
+        progress = text(13f, 0xFF8AB4F8);
+        progress.setPadding(dp(4), 0, dp(4), dp(8));
+        root.addView(progress);
+        root.addView(verticalGap(12));
+
+        play = button("开始游戏");
+        play.setOnClickListener(v -> onPlay());
+        root.addView(play);
+
+        Button again = button("重新检查游戏数据");
+        again.setOnClickListener(v -> refresh());
+        root.addView(again);
+
+        root.addView(verticalGap(16));
+
+        beautify = new Switch(this);
+        beautify.setText("启用第三方美化包");
+        beautify.setTextSize(16f);
+        beautify.setTextColor(0xFFFFF6D9);
+        beautify.setPadding(dp(4), dp(8), dp(4), dp(8));
+        beautify.setChecked(LaunchSettings.isBeautificationEnabled(this));
+        beautify.setEnabled(LaunchSettings.isBeautificationAvailable());
+        beautify.setOnCheckedChangeListener((button, checked) ->
+                LaunchSettings.setBeautificationEnabled(this, checked));
+        root.addView(beautify);
+
+        packStatus = text(13f, 0xFFAAB6CC);
+        root.addView(card(packStatus));
+
+        TextView help = text(13f, 0xFF8794AB);
+        help.setText(
+                "游戏数据由你自备，不随 APK 分发。\n\n"
+                + "把 th15.dat（1.00b，必需）、thbgm.dat（可选 BGM）和 "
+                + "msgothic.ttc（可选字体）放到：\n"
+                + dataDir().getAbsolutePath() + "\n\n"
+                + "也可以在该目录使用 adb push。应用不申请存储权限；"
+                + "存档、回放与日志也写入这个应用专用目录。\n\n"
+                + "触屏草案：按住拖动移动并射击，第二指低速，双击 Bomb；"
+                + "左上角「≡」或返回键打开菜单。尚未做真机校准，控制策略可在后续版本调整。");
+        help.setLineSpacing(0f, 1.15f);
+        help.setPadding(dp(4), dp(20), dp(4), dp(8));
+        root.addView(help);
+
+        setContentView(scroll);
+        refresh();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refresh();
+    }
+
+    private File dataDir() {
+        File base = getExternalFilesDir(null);
+        if (base == null) base = getFilesDir();
+        return new File(base, "th15");
+    }
+
+    private void refresh() {
+        File dir = dataDir();
+        File archive = new File(dir, "th15.dat");
+        File bgm = new File(dir, "thbgm.dat");
+        File font = new File(dir, "msgothic.ttc");
+
+        List<String> pending = missingBundled();
+        if (archive.isFile() && pending.isEmpty()) {
+            status.setText("已找到 th15.dat");
+            status.setTextColor(0xFFB8E6B0);
+            play.setEnabled(true);
+            play.setAlpha(1f);
+        } else if (isBundled("th15.dat")) {
+            status.setText("APK 内置数据待释放");
+            status.setTextColor(0xFFFFD58A);
+            play.setEnabled(true);
+            play.setAlpha(1f);
+        } else {
+            status.setText("缺少 th15.dat（原版 1.00b）");
+            status.setTextColor(0xFFFFB18A);
+            play.setEnabled(false);
+            play.setAlpha(0.45f);
+        }
+
+        detail.setText("数据目录：" + dir.getAbsolutePath()
+                + "\nthbgm.dat：" + (bgm.isFile() ? "有（可播放 BGM）" : "未放（游戏无声运行）")
+                + "\nmsgothic.ttc：" + (font.isFile() ? "有（原版排版）" : "未放（使用系统 CJK 字体）"));
+        if (!pending.isEmpty()) {
+            StringBuilder names = new StringBuilder();
+            for (String name : pending) {
+                if (names.length() > 0) names.append("、");
+                names.append(name);
+            }
+            detail.append("\n待释放：" + names);
+            progress.setText("点「开始游戏」会先把 APK 内置数据释放到应用目录。");
+        } else if (archive.isFile()) {
+            progress.setText("");
+        }
+
+        if (LaunchSettings.isBeautificationAvailable()) {
+            packStatus.setText("已内置第三方美化包。此开关只影响画面表现，不改存档；默认关闭。");
+        } else {
+            packStatus.setText("第三方美化包尚未提供 / 接入：此开关已预留并默认关闭，当前版本不会覆盖任何游戏画面。");
+        }
+        beautify.setEnabled(LaunchSettings.isBeautificationAvailable());
+        beautify.setAlpha(LaunchSettings.isBeautificationAvailable() ? 1f : 0.5f);
+    }
+
+    private void onPlay() {
+        List<String> pending = missingBundled();
+        if (!pending.isEmpty()) {
+            extractThenPlay(pending);
+            return;
+        }
+        startGame();
+    }
+
+    private void startGame() {
+        if (!new File(dataDir(), "th15.dat").isFile()) {
+            refresh();
+            return;
+        }
+        progress.setText("");
+        startActivity(new Intent(this, GameActivity.class));
+    }
+
+    private boolean isBundled(String name) {
+        try (AssetFileDescriptor fd = getAssets().openFd(name)) {
+            return fd != null;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private long bundledLength(String name) {
+        try (AssetFileDescriptor fd = getAssets().openFd(name)) {
+            return fd != null ? fd.getLength() : -1;
+        } catch (IOException e) {
+            return -1;
+        }
+    }
+
+    /** Bundled files that are not unpacked yet, or have a different byte length. */
+    private List<String> missingBundled() {
+        File dir = dataDir();
+        if (!dir.isDirectory()) dir.mkdirs();
+        List<String> todo = new ArrayList<>();
+        for (String name : BUNDLED) {
+            if (!isBundled(name)) continue;
+            File out = new File(dir, name);
+            long length = bundledLength(name);
+            // A partial/old extraction is rewritten. User-supplied files are
+            // only replaced when a development build explicitly includes them.
+            if (out.isFile() && length >= 0 && out.length() == length) continue;
+            todo.add(name);
+        }
+        return todo;
+    }
+
+    private void extractThenPlay(final List<String> todo) {
+        play.setEnabled(false);
+        progress.setText("正在释放内置数据…");
+        new Thread(() -> {
+            try {
+                for (String name : todo) unpack(name);
+                runOnUiThread(() -> {
+                    progress.setText("内置数据已释放");
+                    refresh();
+                    startGame();
+                });
+            } catch (final IOException e) {
+                runOnUiThread(() -> {
+                    progress.setText("释放失败：" + e.getMessage());
+                    play.setEnabled(true);
+                });
+            }
+        }, "th15-unpack").start();
+    }
+
+    private void unpack(final String name) throws IOException {
+        File dir = dataDir();
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("无法创建 " + dir);
+        File out = new File(dir, name);
+        File tmp = new File(dir, name + ".part");
+        final long total = bundledLength(name);
+        long done = 0;
+        try (InputStream in = getAssets().open(name);
+             FileOutputStream os = new FileOutputStream(tmp)) {
+            byte[] buffer = new byte[1 << 20];
+            int read;
+            while ((read = in.read(buffer)) > 0) {
+                os.write(buffer, 0, read);
+                done += read;
+                if (total > 0 && done % (16L << 20) < (1L << 20)) {
+                    final int percent = (int) (done * 100 / total);
+                    runOnUiThread(() -> progress.setText("释放 " + name + "：" + percent + "%"));
+                }
+            }
+            os.getFD().sync();
+        }
+        // Rename is the commit point: never leave a truncated file under the
+        // final name. The target is only our app-private directory.
+        if (!tmp.renameTo(out)) {
+            if (out.exists() && !out.delete()) {
+                tmp.delete();
+                throw new IOException("无法替换 " + name);
+            }
+            if (!tmp.renameTo(out)) {
+                tmp.delete();
+                throw new IOException("无法重命名 " + name);
+            }
+        }
+    }
+
+    private TextView text(float size, int color) {
+        TextView view = new TextView(this);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        view.setLineSpacing(0f, 1.15f);
+        return view;
+    }
+
+    private ViewGroup card(TextView child) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(14);
+        card.setPadding(pad, pad, pad, pad);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(0xFF151D30);
+        background.setCornerRadius(dp(12));
+        background.setStroke(dp(1), 0xFF273552);
+        card.setBackground(background);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(10);
+        card.setLayoutParams(lp);
+        card.addView(child);
+        return card;
+    }
+
+    private LinearLayout verticalGap(int heightDp) {
+        LinearLayout gap = new LinearLayout(this);
+        gap.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(heightDp)));
+        return gap;
+    }
+
+    private Button button(String label) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
+        lp.topMargin = dp(8);
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+}
