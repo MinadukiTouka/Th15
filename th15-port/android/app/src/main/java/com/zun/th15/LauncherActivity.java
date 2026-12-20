@@ -1,6 +1,9 @@
 package com.zun.th15;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.Context;
 import android.content.Intent;
 import android.content.res.AssetFileDescriptor;
 import android.graphics.Typeface;
@@ -44,11 +47,14 @@ import java.util.List;
 public class LauncherActivity extends Activity {
     /** Optional local-development assets produced by -BundleData. */
     private static final String[] BUNDLED = {"th15.dat", "thbgm.dat", "msgothic.ttc"};
+    private static final int REQUEST_IMPORT_DATA = 4101;
 
     private TextView status;
     private TextView detail;
     private TextView progress;
     private Button play;
+    private Button importData;
+    private boolean importing;
     private Spinner languageSpinner;
     private boolean languageInitializing;
     private Button handed;
@@ -97,6 +103,10 @@ public class LauncherActivity extends Activity {
         play = button("开始游戏");
         play.setOnClickListener(v -> onPlay());
         root.addView(play);
+
+        importData = button("导入游戏数据");
+        importData.setOnClickListener(v -> pickGameData());
+        root.addView(importData);
 
         Button again = button("重新检查游戏数据");
         again.setOnClickListener(v -> refresh());
@@ -175,6 +185,7 @@ public class LauncherActivity extends Activity {
     }
 
     private void refresh() {
+        if (importing) return;
         File dir = dataDir();
         File archive = new File(dir, "th15.dat");
         File bgm = new File(dir, "thbgm.dat");
@@ -216,15 +227,99 @@ public class LauncherActivity extends Activity {
 
         beautify.setEnabled(LaunchSettings.isBeautificationAvailable());
         beautify.setAlpha(LaunchSettings.isBeautificationAvailable() ? 1f : 0.5f);
+        importData.setEnabled(true);
     }
 
     private void onPlay() {
+        if (importing) return;
         List<String> pending = missingBundled();
         if (!pending.isEmpty()) {
             extractThenPlay(pending);
             return;
         }
         prepareBeautificationAndPlay();
+    }
+
+    /** One entry point for importing the original data through DocumentsUI. */
+    private void pickGameData() {
+        if (importing) return;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(Intent.createChooser(intent, "选择 th15.dat 和 thbgm.dat"), REQUEST_IMPORT_DATA);
+        } catch (ActivityNotFoundException e) {
+            progress.setText("系统没有可用的文件选择器");
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_IMPORT_DATA || resultCode != RESULT_OK || data == null) return;
+        List<Uri> uris = new ArrayList<>();
+        ClipData clip = data.getClipData();
+        if (clip != null) {
+            for (int i = 0; i < clip.getItemCount(); i++) {
+                Uri uri = clip.getItemAt(i).getUri();
+                if (uri != null) uris.add(uri);
+            }
+        } else if (data.getData() != null) {
+            uris.add(data.getData());
+        }
+        if (uris.isEmpty()) {
+            progress.setText("没有选择游戏数据文件");
+            return;
+        }
+        importGameData(uris);
+    }
+
+    private void importGameData(final List<Uri> uris) {
+        importing = true;
+        play.setEnabled(false);
+        importData.setEnabled(false);
+        progress.setText("正在识别所选游戏数据…");
+        final Context app = getApplicationContext();
+        final File dir = dataDir();
+        new Thread(() -> {
+            try {
+                List<GameDataInstaller.Source> sources = new ArrayList<>();
+                for (Uri uri : uris) {
+                    GameDataInstaller.Source source = GameDataInstaller.identify(app, uri);
+                    if (source == null) continue;
+                    boolean duplicate = false;
+                    for (GameDataInstaller.Source old : sources) if (old.name.equals(source.name)) duplicate = true;
+                    if (!duplicate) sources.add(source);
+                }
+                if (sources.isEmpty()) throw new IOException("请选择 th15.dat 和/或 thbgm.dat");
+                final List<String> imported = new ArrayList<>();
+                for (final GameDataInstaller.Source source : sources) {
+                    runOnUiThread(() -> progress.setText("正在导入 " + source.name + "…"));
+                    GameDataInstaller.importOne(app, dir, source, (name, percent) ->
+                            runOnUiThread(() -> progress.setText("正在导入 " + name + "：" + percent + "%")));
+                    imported.add(source.name);
+                }
+                runOnUiThread(() -> {
+                    importing = false;
+                    refresh();
+                    StringBuilder names = new StringBuilder();
+                    for (String name : imported) {
+                        if (names.length() > 0) names.append("、");
+                        names.append(name);
+                    }
+                    progress.setText("已导入：" + names);
+                });
+            } catch (final Exception e) {
+                runOnUiThread(() -> {
+                    importing = false;
+                    refresh();
+                    String reason = e.getMessage();
+                    progress.setText("导入失败：" + (reason == null || reason.isEmpty() ? e.getClass().getSimpleName() : reason));
+                });
+            }
+        }, "th15-import-data").start();
     }
 
     /** First use of the real pack: extract, verify SHA-256, then continue startup. */

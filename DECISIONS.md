@@ -28,3 +28,7 @@
 | D-024 | 美化素材允许随公开包 / 公开 Release 分发 | 已确认（用户） | 用户在构建前已向原作者取得授权，要求保留作者署名及转载说明（类似 MIT 署名）；不再以许可未确认阻止公开分发。v0.2.4 APK未含为项目先前误判，v1.0.0公开包将内置美化素材 |
 | D-025 | v1.0.0 启动器提供系统文件选择器导入按钮，不再给玩家 adb 放置教程 | 用户确认待办，暂未实现/未构建 | 用户要求先记着，等明确允许后再构建 v1.0.0 正式版；需一个导入入口处理自备原版数据，公开 README不写 adb安装步骤 |
 | D-026 | 测试结论按用户确认：BGM/音效、全关卡、长时间稳定性已通过测试 | 已确认（用户） | 只需声明可能还有尚未探出的 bug；不将已测试功能继续列为待验证。术语只用公开包与自用 -full 包，不使用其他错误称呼 |
+| D-027 | 修复灵梦 Bomb 检查点崩溃 | 已修复并编译 | `BombCheckpoint::capture` 已把 `aura` 克隆为 `aura_handle`；`BombCheckpointFile.cpp` Reimu 分支却调用 `tree(aura)`（live registry 句柄），最终关章节检查点会报 `Checkpoint animation tree is unavailable`，随后 fatal 退回启动页面。改为 `tree(aura_handle)`，继承自上游的 bug |
+| D-028 | v1.0.0 启动器新增「导入游戏数据」按钮 | 已实施并编译/真机打开选择器 | 一个按钮通过 ACTION_OPEN_DOCUMENT 多选/分开导入 th15.dat、thbgm.dat；流式 SHA-256+大小校验，写 .import 后替换，错误不清掉旧有效文件。不再公开 adb 安装教程 |
+| D-029 | v1.0.0 公开包包含授权美化素材 | 已构建并静态核对 | 用户取得公开分发授权，保留封獣ぬえちゃん署名及转载原文；公开 APK 实际含 assets/beautification/th15.dat 80,977,315B + AUTHOR-README.txt，不含原版 th15.dat/thbgm.dat |
+| D-030 | v1.0.0 / versionCode 10000 | 已构建 | 公开包 th15-1.0.0-android-apk.apk 110,667,690B；自用 full 678,563,462B；旧 v0.2.4 Release保留历史 |

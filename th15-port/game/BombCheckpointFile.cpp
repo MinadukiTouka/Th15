@@ -15,7 +15,10 @@ bool BombCheckpoint::write_file(std::vector<u8>& out){
         // 417180 resolves the live aura's slot in the saved animation pool.
         // Saved pools, like the original, resolve fixed slots independently of
         // the generation bits carried by the live handle.
-        if(aura_handle&&!tree(aura))return false;
+        // `aura` is the live-registry handle. Capture cloned it into the
+        // checkpoint pool as `aura_handle`; serialization must use that clone,
+        // not a live handle that may have no entry in the fresh pool.
+        if(aura_handle&&!tree(aura_handle))return false;
         for(const auto& o:orbs)if(!tree(o.animation))return false;
     }else if(!tree(first_handle)||!tree(aura_handle))return false;
     return true;
