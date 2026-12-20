@@ -48,7 +48,13 @@ bool ApplicationState::initialize(bool device){
   if(!host::exists(marker))return fail(std::string("Selected language diff pack is missing or incomplete: ")+host::language_code());
  }
  // Switch port: th15.dat comes from the data folder (see Platform.cpp).
- const auto archive_path=host::paths().data_file("th15.dat");
+ // The launcher extracts the supplied third-party pack to beautification/ and
+ // enables it only while its switch is on. It is a complete TH15 archive with
+ // only artwork/data assets changed; saves and language overlays stay shared.
+ const bool beautified=host::beautification_enabled();
+ const auto archive_path=host::paths().data_file(beautified?"beautification/th15.dat":"th15.dat");
+ host::log("init: archive %s (%s)",archive_path.c_str(),beautified?"beautified":"original");
+ if(beautified&&!host::exists(archive_path))return fail("Beautification archive is missing: "+archive_path);
  if(SDL_GetPathInfo(archive_path.c_str(),nullptr)){
  // Read directly into the archive owner: SDL_LoadFile plus assign kept two
  // full temporary archive buffers alive and forced an unnecessary heap growth.

@@ -7,6 +7,8 @@
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
@@ -27,13 +29,16 @@ val minSdkLevel = (prop("th15.minSdk") ?: "21").toInt()
 val appChannel = (prop("th15.channel") ?: "release").also {
     if (it !in listOf("release", "dev", "debug")) throw GradleException("th15.channel $it: release, dev or debug")
 }
-val appVersion = prop("th15.versionName") ?: "0.2.3"
+val appVersion = prop("th15.versionName") ?: "0.2.4"
 val doMinify = (prop("th15.minify") ?: "false").toBoolean()
 
-// Set to true only after a real beautification pack AND its native loader are
-// integrated. The UI switch remains visible but disabled until then; never
-// advertise a skin that is not actually present in the APK.
-val beautificationAvailable = false
+// The real pack supplied by bilibili@封獣ぬえちゃん is a full TH15 archive with
+// 24 changed entries. It is kept out of Git with the other user-supplied data;
+// the build exposes the switch only when both the prepared archive and its
+// redistribution notice are present. The archive is bundled, never faked.
+val beautificationArchive = File(portDir, "beautification/assets/th15.dat")
+val beautificationNotice = File(portDir, "beautification/AUTHOR-README.txt")
+val beautificationAvailable = beautificationArchive.isFile && beautificationNotice.isFile
 // Built-in i18n diff packs. Only the Chinese patch is present in the supplied
 // three-language archive; the English flag becomes true automatically once a
 // reviewed localization/assets/i18n/th15_en.zip is added to the workspace.
@@ -68,6 +73,22 @@ abstract class BundleDataAssets : DefaultTask() {
     }
 }
 
+abstract class BundleBeautificationAssets : DefaultTask() {
+    @get:InputFile abstract val archive: RegularFileProperty
+    @get:InputFile abstract val notice: RegularFileProperty
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun run() {
+        val out = outputDir.get().asFile
+        out.deleteRecursively()
+        val dir = File(out, "beautification")
+        dir.mkdirs()
+        archive.get().asFile.copyTo(File(dir, "th15.dat"), overwrite = true)
+        notice.get().asFile.copyTo(File(dir, "AUTHOR-README.txt"), overwrite = true)
+    }
+}
+
 fun keyConfig(): Map<String, Any> {
     prop("th15.keystore")?.let { path ->
         val f = File(path).absoluteFile
@@ -92,7 +113,7 @@ android {
         applicationId = "com.zun.th15"
         minSdk = minSdkLevel
         targetSdk = 36
-        versionCode = (prop("th15.versionCode") ?: "203").toInt()
+        versionCode = (prop("th15.versionCode") ?: "204").toInt()
         versionName = appVersion
         ndk { abiFilters += abiList }
         externalNativeBuild { ndkBuild { } }
@@ -152,8 +173,9 @@ android {
     lint { checkReleaseBuilds = false; abortOnError = false }
 }
 
-// Add the availability flag after the android block so it applies to every
-// build type. Keep the gate false until the supplied pack is actually wired.
+// Add the availability flags after the android block so they apply to every
+// build type. The beautification gate is true only when the real archive and
+// its author notice are present in the local workspace.
 android.defaultConfig.buildConfigField("boolean", "BEAUTIFICATION_PACK_AVAILABLE", beautificationAvailable.toString())
 android.defaultConfig.buildConfigField("boolean", "I18N_ZH_AVAILABLE", i18nZhAvailable.toString())
 android.defaultConfig.buildConfigField("boolean", "I18N_EN_AVAILABLE", i18nEnAvailable.toString())
@@ -165,6 +187,13 @@ androidComponents {
             files.from(bundledDataFiles())
         }
         v.sources.assets?.addGeneratedSourceDirectory(task, BundleDataAssets::outputDir)
+        if (beautificationAvailable) {
+            val beautyTask = tasks.register<BundleBeautificationAssets>("bundleBeautificationAssets$cap") {
+                archive.set(beautificationArchive)
+                notice.set(beautificationNotice)
+            }
+            v.sources.assets?.addGeneratedSourceDirectory(beautyTask, BundleBeautificationAssets::outputDir)
+        }
     }
 }
 

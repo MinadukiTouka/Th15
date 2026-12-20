@@ -5,8 +5,7 @@ import android.content.SharedPreferences;
 
 /**
  * Launch-screen preferences handed to GameActivity. The beautification toggle
- * is persisted now; its native pack adapter is intentionally still pending
- * because the third-party pack has not been supplied yet.
+ * is persisted and selects between the original and supplied art archives.
  */
 final class LaunchSettings {
     private static final String PREFS = "launcher";

@@ -29,6 +29,7 @@ import org.libsdl.app.SDLActivity;
 public class GameActivity extends SDLActivity {
     private LinearLayout overlay;
     private int appliedLanguage = -1;
+    private boolean appliedBeautification;
 
     private static native void nativeTapEsc();
     private static native void nativeSetBeautification(boolean enabled);
@@ -69,6 +70,7 @@ public class GameActivity extends SDLActivity {
         super.onCreate(state);
         // The native thread reads this while starting, so publish it before
         // SDL creates the surface and enters SDL_main.
+        appliedBeautification = LaunchSettings.isBeautificationEnabled(this);
         pushBeautification();
         pushHandedness();
         pushCheatMove();
@@ -89,7 +91,12 @@ public class GameActivity extends SDLActivity {
         // process. If the user changed language after an old game task survived
         // in the background, close it so the next Start boots fresh resources.
         int wanted = LaunchSettings.gameLanguageIndex(this);
-        if (appliedLanguage >= 0 && wanted != appliedLanguage) {
+        boolean wantedBeautification = LaunchSettings.isBeautificationEnabled(this);
+        if ((appliedLanguage >= 0 && wanted != appliedLanguage)
+                || wantedBeautification != appliedBeautification) {
+            // The archive and language-specific texture overlays are loaded
+            // once at native startup; never push a changed flag into that live
+            // instance. Closing it lets the next Start boot the selected pack.
             runOnUiThread(this::finish);
             return;
         }

@@ -13,11 +13,16 @@ Paths& paths(){static Paths p;return p;}
 
 namespace {
 FILE* log_file=nullptr;
+bool beautification_active=false;
 std::string directory_of(const char* path){
     std::string s=path?path:"";const auto slash=s.find_last_of('/');
     return slash==std::string::npos?std::string():s.substr(0,slash);
 }
+
 }
+
+bool beautification_enabled(){return beautification_active;}
+void set_beautification_enabled(bool enabled){beautification_active=enabled;}
 
 void locate_data(int argc,char** argv){
     std::vector<std::string> candidates;

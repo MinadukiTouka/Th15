@@ -23,10 +23,12 @@
 /game-data/th15/*
 !/game-data/th15/README.md
 
-# The third-party beautification pack is pending delivery. Keep its notes,
-# never commit a received pack until its redistribution terms are confirmed.
+# The third-party beautification pack was supplied locally. Keep its archive
+# and preview art out of Git with the other user-supplied data; the author's
+# redistribution notice and our integration notes are tracked.
 /beautification/*
 !/beautification/README.md
+!/beautification/AUTHOR-README.txt
 
 # Keys and build artifacts are kept locally, never committed.
 /secrets/*

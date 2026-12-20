@@ -5,7 +5,14 @@ import android.content.Intent;
 import android.content.res.AssetFileDescriptor;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
+import android.text.style.UnderlineSpan;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -30,9 +37,9 @@ import java.util.List;
  *
  * The first-pass launcher deliberately stays dependency-free (framework views
  * only), like the TH10 port. It checks the user's own files, shows where they
- * belong and exposes the optional third-party beautification switch. The
- * switch is disabled while no actual pack is installed: the scaffold does not
- * pretend that a visual pack exists.
+ * belong and selects the optional third-party art archive by 封獣ぬえちゃん.
+ * The original archive is the default; enabling the switch releases and uses
+ * the supplied pack after verifying its checksum.
  */
 public class LauncherActivity extends Activity {
     /** Optional local-development assets produced by -BundleData. */
@@ -41,7 +48,6 @@ public class LauncherActivity extends Activity {
     private TextView status;
     private TextView detail;
     private TextView progress;
-    private TextView packStatus;
     private Button play;
     private Spinner languageSpinner;
     private boolean languageInitializing;
@@ -113,18 +119,44 @@ public class LauncherActivity extends Activity {
         root.addView(verticalGap(16));
 
         beautify = new Switch(this);
-        beautify.setText("启用第三方美化包");
+        String packLabel = "启用第三方美化包 bilibili@封獣ぬえちゃん";
+        SpannableString packCredit = new SpannableString(packLabel);
+        int creditStart = packLabel.indexOf("bilibili@");
+        packCredit.setSpan(new StyleSpan(Typeface.ITALIC), creditStart, packLabel.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        // Keep the whole credit on the same line even on the 1080px Ace 3.
+        packCredit.setSpan(new RelativeSizeSpan(0.72f), creditStart, packLabel.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        packCredit.setSpan(new ForegroundColorSpan(0xFFB8C7DA), creditStart, packLabel.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        beautify.setText(packCredit);
         beautify.setTextSize(16f);
         beautify.setTextColor(0xFFFFF6D9);
         beautify.setPadding(dp(4), dp(8), dp(4), dp(8));
         beautify.setChecked(LaunchSettings.isBeautificationEnabled(this));
         beautify.setEnabled(LaunchSettings.isBeautificationAvailable());
-        beautify.setOnCheckedChangeListener((button, checked) ->
-                LaunchSettings.setBeautificationEnabled(this, checked));
+        beautify.setOnCheckedChangeListener((button, checked) -> {
+            LaunchSettings.setBeautificationEnabled(this, checked);
+            refresh();
+        });
         root.addView(beautify);
 
-        packStatus = text(13f, 0xFFAAB6CC);
-        root.addView(card(packStatus));
+        String site = "官网：https://minadukitouka.github.io/touka-touhou-droid/";
+        SpannableString footerText = new SpannableString(site);
+        int urlStart = site.indexOf("https://");
+        footerText.setSpan(new UnderlineSpan(), urlStart, site.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        TextView footer = text(11.5f, 0xFF7AA2FF);
+        footer.setText(footerText);
+        footer.setGravity(Gravity.CENTER);
+        footer.setPadding(0, dp(18), 0, dp(10));
+        footer.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(site.substring(urlStart))));
+            } catch (Exception ignored) {
+            }
+        });
+        root.addView(footer, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         setContentView(scroll);
         refresh();
@@ -182,11 +214,6 @@ public class LauncherActivity extends Activity {
             progress.setText("");
         }
 
-        if (LaunchSettings.isBeautificationAvailable()) {
-            packStatus.setText("已内置第三方美化包。此开关只影响画面表现，不改存档；默认关闭。");
-        } else {
-            packStatus.setText("第三方美化包尚未提供 / 接入：此开关已预留并默认关闭，当前版本不会覆盖任何游戏画面。");
-        }
         beautify.setEnabled(LaunchSettings.isBeautificationAvailable());
         beautify.setAlpha(LaunchSettings.isBeautificationAvailable() ? 1f : 0.5f);
     }
@@ -197,7 +224,32 @@ public class LauncherActivity extends Activity {
             extractThenPlay(pending);
             return;
         }
-        prepareLanguageAndPlay();
+        prepareBeautificationAndPlay();
+    }
+
+    /** First use of the real pack: extract, verify SHA-256, then continue startup. */
+    private void prepareBeautificationAndPlay() {
+        if (!LaunchSettings.isBeautificationEnabled(this)
+                || BeautificationInstaller.isInstalled(dataDir())) {
+            prepareLanguageAndPlay();
+            return;
+        }
+        play.setEnabled(false);
+        progress.setText("正在释放内置美化包…");
+        new Thread(() -> {
+            try {
+                BeautificationInstaller.installIfNeeded(getApplicationContext(), dataDir());
+                runOnUiThread(() -> {
+                    refresh();
+                    prepareLanguageAndPlay();
+                });
+            } catch (final IOException e) {
+                runOnUiThread(() -> {
+                    progress.setText("美化包准备失败：" + e.getMessage());
+                    play.setEnabled(true);
+                });
+            }
+        }, "th15-beautify").start();
     }
 
     /** TH095-style language bar: globe hint + plain native language names. */
@@ -371,7 +423,7 @@ public class LauncherActivity extends Activity {
                 runOnUiThread(() -> {
                     progress.setText("内置数据已释放");
                     refresh();
-                    prepareLanguageAndPlay();
+                    prepareBeautificationAndPlay();
                 });
             } catch (final IOException e) {
                 runOnUiThread(() -> {

@@ -1,0 +1,52 @@
+th15-android: data /storage/emulated/0/Android/data/com.zun.th15/files/th15 language zh
+th15-android: beautification requested=1
+init: archive /storage/emulated/0/Android/data/com.zun.th15/files/th15/beautification/th15.dat (beautified)
+i18n: zh texture loading/sig1280.png (2 slices)
+i18n: zh texture ascii/ascii.png (1 slices)
+init: fonts (zh)
+fonts: cached bake
+init: title/effect assets (zh)
+i18n: zh texture title/title_item00.png (1 slices)
+i18n: zh texture title/selecttitle/sl_rank.png (1 slices)
+i18n: zh texture title/selecttitle/sl_player.png (1 slices)
+i18n: zh texture title/selecttitle/sl_weapon.png (1 slices)
+i18n: zh texture title/selecttitle/sl_stage.png (1 slices)
+i18n: zh texture title/selecttitle/sl_spell.png (1 slices)
+i18n: zh texture title/selecttitle/sl_replay.png (1 slices)
+i18n: zh texture title/selecttitle/sl_playerdata.png (1 slices)
+i18n: zh texture title/selecttitle/sl_music.png (1 slices)
+i18n: zh texture title/selecttitle/sl_manual.png (1 slices)
+i18n: zh texture title/selecttitle/sl_savereplay.png (1 slices)
+i18n: zh texture title/selecttitle/sl_regist.png (1 slices)
+i18n: zh texture title/selecttitle/sl_mode.png (1 slices)
+i18n: zh texture title/modeselect.png (1 slices)
+i18n: zh texture title/modeselect2.png (1 slices)
+i18n: zh texture title/rank00.png (1 slices)
+i18n: zh texture title/player_00.png (1 slices)
+i18n: zh texture title/player_01.png (1 slices)
+i18n: zh texture title/player_02.png (1 slices)
+i18n: zh texture title/player_03.png (1 slices)
+i18n: zh texture title/player_00ex.png (1 slices)
+i18n: zh texture title/player_01ex.png (1 slices)
+i18n: zh texture title/player_02ex.png (1 slices)
+i18n: zh texture title/player_03ex.png (1 slices)
+i18n: zh texture title/result00.png (1 slices)
+i18n: zh texture help/helpmenu.png (1 slices)
+init: music comments (zh)
+game initialised in 0.6s
+perf: 70.6 fps frames=71 ticks=72 calls=360 batches=360 gl_draws=360 vertex_buffers=72 sub_uploads=0 uniforms=14 program_switches=1 vao_switches=0 texture_binds=360 step_ms=17.81
+perf: 60.4 fps frames=61 ticks=61 calls=331 batches=331 gl_draws=331 vertex_buffers=61 sub_uploads=0 uniforms=14 program_switches=26 vao_switches=26 texture_binds=318 step_ms=29.49
+perf: 59.1 fps frames=60 ticks=61 calls=523 batches=523 gl_draws=523 vertex_buffers=61 sub_uploads=0 uniforms=0 program_switches=122 vao_switches=122 texture_binds=462 step_ms=31.74
+perf: 60.5 fps frames=61 ticks=61 calls=1376 batches=501 gl_draws=501 vertex_buffers=61 sub_uploads=0 uniforms=166 program_switches=108 vao_switches=108 texture_binds=488 step_ms=37.69
+perf: 60.5 fps frames=61 ticks=61 calls=2704 batches=366 gl_draws=366 vertex_buffers=61 sub_uploads=0 uniforms=183 program_switches=122 vao_switches=122 texture_binds=366 step_ms=32.33
+perf: 60.4 fps frames=61 ticks=61 calls=3945 batches=366 gl_draws=366 vertex_buffers=61 sub_uploads=0 uniforms=183 program_switches=122 vao_switches=122 texture_binds=366 step_ms=39.20
+perf: 60.4 fps frames=61 ticks=61 calls=5494 batches=537 gl_draws=537 vertex_buffers=61 sub_uploads=0 uniforms=231 program_switches=168 vao_switches=168 texture_binds=445 step_ms=49.90
+perf: 60.4 fps frames=61 ticks=61 calls=6800 batches=657 gl_draws=657 vertex_buffers=61 sub_uploads=0 uniforms=431 program_switches=190 vao_switches=190 texture_binds=616 step_ms=52.10
+perf: 60.4 fps frames=61 ticks=61 calls=6755 batches=583 gl_draws=583 vertex_buffers=61 sub_uploads=0 uniforms=267 program_switches=138 vao_switches=138 texture_binds=575 step_ms=58.71
+i18n: texture override front/logo/st01logo.png uses an unsupported atlas layout; base kept
+i18n: zh texture front/front00.png (1 slices)
+i18n: zh texture ascii/pause.png (1 slices)
+i18n: zh texture ascii/pause_title.png (1 slices)
+i18n: zh texture face/enemy1/ename01.png (1 slices)
+checkpoint saved in the background: 142107 bytes, 1 ms
+perf: 50.5 fps frames=51 ticks=55 calls=6384 batches=985 gl_draws=985 vertex_buffers=183 sub_uploads=0 uniforms=1512 program_switches=536 vao_switches=377 texture_binds=726 step_ms=229.99

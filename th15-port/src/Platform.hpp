@@ -22,6 +22,11 @@ struct Paths {
 };
 Paths& paths();
 void locate_data(int argc,char** argv);
+// Selected before ApplicationState::initialize by the Android host. When true
+// the game reads the bundled third-party beautification archive; saves, fonts
+// and language diff overlays keep their normal locations.
+bool beautification_enabled();
+void set_beautification_enabled(bool enabled);
 
 void log(const char* fmt,...);
 bool exists(const std::string& path);

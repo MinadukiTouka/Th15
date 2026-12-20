@@ -38,7 +38,6 @@ double fire_until=0;                // hold-to-shoot grace after the last lift
 std::uint32_t bomb_serial=0, escape_serial=0; // black-bar Bomb / overlay Esc
 int bomb_side=1;                    // +1 right bar (right-handed), -1 left bar
 bool cheat_move=false;              // uncapped touch drag, launcher option
-bool beautification_requested=false; // launcher switch; pack loader not wired yet
 double window_start=0;u32 window_ticks=0;float measured_fps=60;
 // Presentation counts committed frames, independently of simulation ticks
 // and replay acceleration (upstream's on-screen FPS figure).
@@ -209,8 +208,8 @@ void request_escape(){++escape_serial;}
 void set_handedness(bool left){bomb_side=left?-1:1;}
 void set_cheat_move(bool on){cheat_move=on;}
 void set_beautification(bool enabled){
-    beautification_requested=enabled;
-    host::log("beautification requested=%d (pack loader pending; no assets overridden)",enabled?1:0);
+    host::set_beautification_enabled(enabled);
+    host::log("beautification requested=%d",enabled?1:0);
 }
 
 #ifdef __ANDROID__
@@ -287,7 +286,7 @@ int main(int argc,char** argv){
     appletSetFocusHandlingMode(AppletFocusHandlingMode_SuspendHomeSleep);
 #endif
     host::log("th15-android: data %s language %s",host::paths().data.c_str(),host::language_code());
-    host::log("th15-android: beautification requested=%d (pack loader pending)",beautification_requested?1:0);
+    host::log("th15-android: beautification requested=%d",host::beautification_enabled()?1:0);
     if(!host::exists(host::paths().data_file("th15.dat"))){fatal("th15.dat not found");return 1;}
     if(!start()){fatal(app?app->failure:"start-up failed");return 1;}
     // Vsync paces the loop at the panel's 60 Hz: one game tick per swap.
