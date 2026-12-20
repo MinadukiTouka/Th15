@@ -23,9 +23,10 @@
 /game-data/th15/*
 !/game-data/th15/README.md
 
-# The third-party beautification pack was supplied locally. Keep its archive
-# and preview art out of Git with the other user-supplied data; the author's
-# redistribution notice and our integration notes are tracked.
+# The third-party beautification pack has public-redistribution permission
+# with attribution. Its large archive/preview art stay local only to keep the
+# repository small; compiled public packages should include the archive and
+# the tracked author's redistribution notice.
 /beautification/*
 !/beautification/README.md
 !/beautification/AUTHOR-README.txt

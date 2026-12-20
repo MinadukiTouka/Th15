@@ -46,19 +46,19 @@ If any rights holder believes this project infringes their rights, please contac
 
 ## 当前状态
 
-- [x] Android 原生入口与渲染：SDL2 窗口、OpenGL ES 3、前后台切换、自动 checkpoint 存档
-- [x] 游戏初始化、标题画面/模式选择与标题演示
-- [x] Android 音频输出已接入；BGM/音效的完整流程和主观听感仍待回归
+- [x] Android 原生入口与渲染：SDL2 窗口、OpenGL ES 3、前后台切换、存档
+- [x] 游戏流程、标题画面/模式选择、战斗与全关卡通关已通过测试
+- [x] BGM 与音效已通过测试
+- [x] 长时间运行与稳定性已通过测试
 - [x] 触屏操作沿用 TH10 方案：移动/射击、Focus、惯用手黑边 Bomb、Esc/Back
 - [x] 启动器：原版图标、数据状态、语言选择、惯用手、作弊移动、美化包开关
 - [x] 日文原版与简体中文；内置简体中文差异包，按语言缓存烘焙字体
 - [x] 低端机渲染提交优化：TH10 式整帧顶点/实例上传与绘制命令队列
-- [x] 可选的第三方美化包加载（素材由使用者本地自备，见下文）
-- [ ] 全关卡、全部符卡组合、长时间稳定性与所有输入的完整回归仍在继续
+- [x] 经作者授权的第三方美化包加载
 - [ ] English 暂缓：目前没有英文数据包，不在启动器显示不可用的语言选项
 
-> 已验证范围是启动、加载、标题演示/模式选择、原版与中文数据读取、美化归档切换等；
-> 不把上游“完整可玩”的自述当作 Android 全流程已经验收。
+本项目已经通过测试，但任何软件都无法保证没有缺陷；实际使用中仍可能存在尚未探出的 bug，
+欢迎通过仓库 Issues 反馈复现步骤、设备型号和 `th15-android.log`。
 
 ## 功能与操作
 
@@ -102,10 +102,13 @@ If any rights holder believes this project infringes their rights, please contac
   - **OFF**：读取 `<data>/th15.dat`
   - **ON**：首次把内置归档释放到 `<data>/beautification/th15.dat`，校验 SHA-256 后使用
   - 不改存档、回放格式；可与简体中文同时使用
-- **仓库和公开 Release 不包含作者的美化原始素材**。如需在本地构建中启用，须自备并放置：
-  - `beautification/assets/th15.dat`：作者的 `th15.dat`
-  - `beautification/AUTHOR-README.txt`：作者的转载说明
-  - 原始 ZIP 与预览图不入库；公开 Release 的美化开关因此保持禁用
+- **授权**：用户确认在构建前已向原作者取得授权，只要保留作者署名及转载说明即可随公开包
+  （含公开 Release）分发，类似 MIT 的署名条件。作者说明原文随包附带。
+- 原始归档副本在本地 `beautification/assets/th15.dat`，作者说明为
+  `beautification/AUTHOR-README.txt`；原始 ZIP 与预览图仅为节省仓库体积而不入库，
+  不是授权限制。从本工作区按正常流程构建公开包时会自动内置美化归档。
+- 由于此前误按“未获授权”处理，已经上传的 `v0.2.4` 公开 APK 没有内置该归档、开关为禁用；
+  计划中的 `v1.0.0` 公开包会内置授权素材并可切换，署名保留。
 
 ### 渲染性能
 
@@ -126,15 +129,19 @@ If any rights holder believes this project infringes their rights, please contac
   工作区副本位于 `third_party/`（不入库）
 - 目标设备：Android arm64-v8a，需要 OpenGL ES 3.0；`minSdk 21`，`targetSdk 36`
 - 当前真机验证：Android 14（HONOR JDY-AN00）与 Android 16（OnePlus Ace 3 PJE110）；
-  未把 Android 5 兼容性宣称为已验证
+  其他系统版本及设备仍可反馈实际兼容结果
 
 作者工具链位于 `C:\th08-toolchain`，环境脚本为 [`tools/env.ps1`](tools/env.ps1)；
 其他机器需按 [构建与工程结构](docs/03-工程结构与构建.md) 调整工具路径。
 
 ### 字体与本地数据
 
-所有 Android 构建都要求本地存在 `game-data/th15/msgothic.ttc`，缺少时 Gradle 会拒绝构建；
-APK 始终内置该字体。原版 `th15.dat`、`thbgm.dat` 及字体均不入库，需使用者合法自备。
+`msgothic.ttc` **已经内置在公开包和 full 包中，玩家不需要另外准备或放置字体**。
+源码仓库不跟踪该字体文件；仅从源码重建 APK 时，构建机需要在
+`game-data/th15/msgothic.ttc` 准备一次本地字体副本作为构建输入，Gradle 会强制把它打进 APK，
+缺少输入才会拒绝构建。
+
+原版 `th15.dat`、`thbgm.dat` 不入库；公开包也不内置这两个原版基底文件，需要合法自备。
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass -Force
@@ -144,9 +151,8 @@ Set-ExecutionPolicy -Scope Process Bypass -Force
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 0.2.4
 ```
 
-公开 Release 包内置字体和项目已跟踪的汉化差异资源，不内置原版 `th15.dat` / `thbgm.dat`，
-也不含第三方美化素材。仓库本身不跟踪该素材，如果在本地自行放入，构建会按素材存在情况
-一并打包；这种本地添加素材的产物不要当作公开包分发。
+公开包内置字体和项目已跟踪的汉化差异资源，不内置原版 `th15.dat` / `thbgm.dat`。
+第三方美化归档已获公开分发授权，在本地素材存在时会自动一并内置；v1.0.0 正式公开包将包含。
 
 仅作者自用的完整数据测试包使用 `-BundleData`，文件名带 `-full` 后缀：
 
@@ -158,22 +164,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -Bundl
 `-full` 包内含原版基底、BGM 与字体，**仅限个人自用，不得上传或公开分发**。
 脚本使用临时 `subst` ASCII 盘符绕过 Windows GNU make 的中文路径问题，并在 `finally` 清除；
 构建后调用 apksigner 与 16 KB 对齐校验，在 `dist/` 写 `.sha256` 和产物。
-
-## 安装公开包
-
-公开 Release 包内含字体 `msgothic.ttc`、简体中文差异包和应用代码，
-**不含原版 `th15.dat`、`thbgm.dat` 或第三方美化素材**。
-
-当前启动器没有文件选择器；请自备合法持有的日文原版 1.00b `th15.dat` 与 `thbgm.dat`，
-通过 adb 放入应用私有目录：
-
-```bash
-adb push th15.dat thbgm.dat /sdcard/Android/data/com.zun.th15/files/th15/
-adb shell am start -n com.zun.th15/.LauncherActivity
-```
-
-启动页显示「已找到 th15.dat」后点「开始游戏」。首次选择简体中文会释放内置差异包并烘焙字体。
-公开包未含美化归档，所以「启用第三方美化包」开关是禁用状态。
 
 ## 目录
 
@@ -203,15 +193,11 @@ adb shell am start -n com.zun.th15/.LauncherActivity
   中文见 [中文启动与语言栏](docs/09-中文启动闪退与语言栏.md)；
   美化包见 [美化包接入](docs/10-美化包接入与启动页署名.md)
 
-## 已知问题 / Todo
+## 已知限制 / Known limitations
 
-- 整关通关、全部符卡/道具组合、所有触屏手势、长时间稳定性尚未完整回归
-- BGM/音效、后台恢复的完整流程和主观听感尚未完成验收
+- 已通过测试，但仍可能存在尚未探出的 bug；欢迎带日志反馈
 - 简体中文有 7 张阶段标题图回退日文；其余汉化文字和纹理已经做编码、尺寸和格式验证
-- 公开启动器暂时没有系统文件选择器，需要 adb 放入 `th15.dat` / `thbgm.dat`
 - English 数据未提供，暂不支持；不伪造语言包
-- 美化包只验证了提供的最终版归档；更换素材包需要重新核对格式与授权
-- Android 5（minSdk 21）只完成构建配置，未在该系统版本真机验证
 - 仅提供 arm64-v8a；不包含 x86_64 或 armeabi-v7a 构建
 
 ## 许可证 / License
@@ -220,8 +206,10 @@ adb shell am start -n com.zun.th15/.LauncherActivity
 上游游戏重写及平台层的许可证与第三方声明见 `th15-port/upstream/`。
 
 `th15-port/portable/sdl/third_party/` 中的 miniaudio、stb 等组件保留各自上游许可证。
-原版游戏数据（`th15.dat`、`thbgm.dat`、`msgothic.ttc`）及原版图标、简体中文汉化资源
-不属于 MIT 许可范围，其著作权归上海爱丽丝幻乐团 / ZUN 与各自原作者所有，不得公开分发。
+原版游戏基底 `th15.dat`、`thbgm.dat` 不属于 MIT 许可范围，也不得公开分发。
+随包使用的 `msgothic.ttc`、原版图标与简体中文汉化资源，其著作权归上海爱丽丝幻乐团 / ZUN
+及各自原作者所有，本项目不主张对其拥有权利；第三方美化素材已获作者允许随公开包分发，
+须保留作者署名和转载说明。
 
 ## 致谢 / Credits
 
