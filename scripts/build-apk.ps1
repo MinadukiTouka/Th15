@@ -6,7 +6,7 @@
 #
 # EVERY build embeds msgothic.ttc (user rule). Default non-full builds contain no
 # original TH15 game data or music. Any APK pushed to the user's phone must use
-# -BundleData so it is the full data+music+font package; never push the slim one.
+# -BundleData so it is the full data+music+font package; never push the public one.
 param(
   [string]$VersionName = "0.2.4",
   [string]$Channel = "release",

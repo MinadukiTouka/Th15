@@ -10,7 +10,7 @@
 | `freetype/` | 2.15.0 | 首次启动从 `msgothic.ttc`（或系统 CJK 字体）烘焙 T15G 字形表 | FreeType License / GPLv2 双许可，见 `freetype/LICENSE.TXT`；本项目按 FreeType License 使用 |
 
 原生库会编进 APK，因此不是“开发期工具”；源码留在工作区，`-BundleData` 的
-full 个人包也只从工作区 `game-data/th15/` 带入用户数据，不会把原版数据带进公共 slim 包。SDL2 自带 Java glue 从
+full 个人包也只从工作区 `game-data/th15/` 带入用户数据，不会把原版数据带进公开包。SDL2 自带 Java glue 从
 `SDL2/android-project/app/src/main/java` 编入，FreeType 用 amalgamation
 源文件由 NDK 编译（与 TH10 的做法一致）。
 
