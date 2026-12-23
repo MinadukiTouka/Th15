@@ -1,6 +1,7 @@
 package com.zun.th15;
 
 import android.content.Context;
+import android.content.res.AssetFileDescriptor;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.OpenableColumns;
@@ -49,19 +50,40 @@ final class GameDataInstaller {
     /** Returns null for unrelated files, so selecting extra files is harmless. */
     static Source identify(Context context, Uri uri) throws IOException {
         String display = null;
-        try (Cursor cursor = context.getContentResolver().query(
-                uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-            if (cursor != null && cursor.moveToFirst()) {
-                int column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-                if (column >= 0) display = cursor.getString(column);
+        long declaredSize = -1;
+        try {
+            try (Cursor cursor = context.getContentResolver().query(uri,
+                    new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE}, null, null, null)) {
+                if (cursor != null && cursor.moveToFirst()) {
+                    int nameColumn = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                    int sizeColumn = cursor.getColumnIndex(OpenableColumns.SIZE);
+                    if (nameColumn >= 0 && !cursor.isNull(nameColumn)) display = cursor.getString(nameColumn);
+                    if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) declaredSize = cursor.getLong(sizeColumn);
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // Some document providers reject projections or disappear while
+            // the picker returns. Identification below can still use size.
+        }
+        String name = null;
+        if (display != null) {
+            int slash = Math.max(display.lastIndexOf('/'), display.lastIndexOf('\\'));
+            if (slash >= 0) display = display.substring(slash + 1);
+            name = display.toLowerCase(Locale.ROOT);
+        }
+        if ("th15.dat".equals(name) || "thbgm.dat".equals(name)) return new Source(name, uri);
+        // Download managers and document providers may rename a file on save,
+        // omit DISPLAY_NAME, or append "(1)". Use the exact original byte
+        // length as a content hint; importOne still verifies the full digest.
+        if (declaredSize < 0) {
+            try (AssetFileDescriptor fd = context.getContentResolver().openAssetFileDescriptor(uri, "r")) {
+                if (fd != null) declaredSize = fd.getLength();
+            } catch (IOException | RuntimeException ignored) {
             }
         }
-        if (display == null) return null;
-        int slash = Math.max(display.lastIndexOf('/'), display.lastIndexOf('\\'));
-        if (slash >= 0) display = display.substring(slash + 1);
-        String name = display.toLowerCase(Locale.ROOT);
-        if (!"th15.dat".equals(name) && !"thbgm.dat".equals(name)) return null;
-        return new Source(name, uri);
+        if (declaredSize == expectedSize("th15.dat")) return new Source("th15.dat", uri);
+        if (declaredSize == expectedSize("thbgm.dat")) return new Source("thbgm.dat", uri);
+        return null;
     }
 
     static void importOne(Context context, File dataDir, Source source, Progress progress)
@@ -104,13 +126,15 @@ final class GameDataInstaller {
         }
         if (done != expected) {
             temporary.delete();
-            throw new IOException(source.name + " 大小不符：需要原版日文 1.00b 的 " + expected + " 字节");
+            throw new IOException(source.name + " 大小不符：读取到 " + done
+                    + " 字节，日文原版 1.00b 应为 " + expected + " 字节");
         }
         String actual = hex(digest.digest());
         String expectedHash = "th15.dat".equals(source.name) ? TH15_SHA256 : THBGM_SHA256;
         if (!expectedHash.equals(actual)) {
             temporary.delete();
-            throw new IOException(source.name + " 校验失败，不是支持的原版日文 1.00b 文件");
+            throw new IOException(source.name + " 校验失败：SHA-256 " + actual
+                    + "，不是支持的原版日文 1.00b 文件");
         }
         File target = new File(dataDir, source.name);
         if (!temporary.renameTo(target)) {

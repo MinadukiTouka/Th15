@@ -40,6 +40,16 @@ void localize_anm_textures(AnmResource& file){
     std::unordered_set<std::string> done;
     for(const auto& first:file.textures){
         if(first.kind!=AnmTexture::Kind::Embedded||first.name.empty()||!done.insert(first.name).second)continue;
+        // The authorized beauty archive replaces these two complete artwork
+        // layers. Chinese patch PNGs for them are re-baked from the original
+        // art and would overwrite the author's loading screen and right-side
+        // front panel even though the beauty switch is ON. Keep the beauty
+        // pixels for these two conflicts; all other Chinese UI/text overrides
+        // (including title labels) still apply normally.
+        if(host::beautification_enabled()&&
+           (first.name=="loading/sig1280.png"||first.name=="front/front00.png")){
+            host::log("i18n: keeping beautified texture %s",first.name.c_str());continue;
+        }
         const std::string path=root+first.name;if(!host::exists(path))continue;
         std::vector<u8> png;if(!host::read_file(path,png,64*1024*1024)){host::log("i18n: cannot read texture override %s",first.name.c_str());continue;}
         int width=0,height=0,channels=0;auto* rgba=stbi_load_from_memory(png.data(),int(png.size()),&width,&height,&channels,4);

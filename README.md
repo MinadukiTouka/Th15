@@ -40,7 +40,7 @@ If any rights holder believes this project infringes their rights, please contac
 - 游戏核心：[Ritosa2333/th15](https://github.com/Ritosa2333/th15) 的 C++ 重写
 - 平台基线：[saekaze/th15-switch](https://github.com/saekaze/th15-switch)（Switch 原生移植）
 - Android 层：SDL2、OpenGL ES 3、Android 音频输出、Java 启动器、Gradle/NDK 打包
-- 当前版本：`1.0.0`（`versionCode 10000`），包名 `com.zun.th15`
+- 当前版本：`1.0.1`（`versionCode 10001`），包名 `com.zun.th15`
 - 官网 / 发布站：<https://minadukitouka.github.io/touka-touhou-droid/>
 - 发布包：[GitHub Releases](https://github.com/MinadukiTouka/Th15/releases)
 
@@ -56,6 +56,8 @@ If any rights holder believes this project infringes their rights, please contac
 - [x] 低端机渲染提交优化：TH10 式整帧顶点/实例上传与绘制命令队列
 - [x] 经作者授权的第三方美化包加载
 - [x] 修复灵梦 Bomb 生效期间保存检查点误用 live 动画句柄，导致最终关击破后退回启动页的问题
+- [x] 修复系统文件选择器返回改名/无显示名文件时导入无法识别；官方 DLsite 1.00b 文件可导入
+- [x] 修复美化开启时中文差异贴图覆盖授权美化归档，导致右侧面板与加载图未显示美化的问题
 - [ ] English 暂缓：目前没有英文数据包，不在启动器显示不可用的语言选项
 
 本项目已经通过测试，但任何软件都无法保证没有缺陷；实际使用中仍可能存在尚未探出的 bug，
@@ -78,7 +80,8 @@ If any rights holder believes this project infringes their rights, please contac
 - 启动界面显示数据目录、`th15.dat` / `thbgm.dat` 状态
 - **导入游戏数据**按钮：通过 Android 系统文件选择器选择自己的 `th15.dat`、`thbgm.dat`
   （支持一次多选，也允许分开导入）；逐字节校验大小与 SHA-256 后原子写入应用私有目录，
-  无效文件不会覆盖已有有效数据
+  无效文件不会覆盖已有有效数据。文件被下载器/文件管理器改名、缺少显示名或带“(1)”后缀时，
+  会按精确字节数与完成后的 SHA-256 识别，不依赖文件名；官方 DLsite 1.00b 原档可正常导入
 - 语言选择沿用 TH095 风格：「🌐 语言」下拉，当前只有 `日本語`、`简体中文`
 - 繁体中文和 English 未提供，不显示不可用选项，不伪造语言包
 - 界面最下方是官网链接：<https://minadukitouka.github.io/touka-touhou-droid/>
@@ -113,6 +116,9 @@ If any rights holder believes this project infringes their rights, please contac
   不是授权限制。从本工作区按正常流程构建公开包时会自动内置美化归档。
 - `v1.0.0` 公开包已经内置该授权归档，开关可正常切换，作者署名及转载说明保留。
   此前 `v0.2.4` 的公开 APK 未含该归档，是项目当时误按未授权处理造成的历史版本差异。
+- 美化 ON 时保留作者替换的加载图 `loading/sig1280.png` 与右侧面板 `front/front00.png`；
+  简体中文差异包中对应的两张 PNG 是从原版美术重制的翻译版，不再覆盖美化层的这两个画面。
+  其余中文 UI / 标题文字贴图仍按中文显示
 
 ### 渲染性能
 
@@ -151,18 +157,18 @@ If any rights holder believes this project infringes their rights, please contac
 Set-ExecutionPolicy -Scope Process Bypass -Force
 . .\tools\env.ps1
 
-# 公开包：输出 dist\th15-1.0.0-android-apk.apk（没有额外后缀）
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.0
+# 公开包：输出 dist\th15-1.0.1-android-apk.apk（没有额外后缀）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.1
 ```
 
 公开包内置字体和项目已跟踪的汉化差异资源，不内置原版 `th15.dat` / `thbgm.dat`。
-第三方美化归档已获公开分发授权，在本地素材存在时会自动一并内置；`v1.0.0` 公开包已包含。
+第三方美化归档已获公开分发授权，在本地素材存在时会自动一并内置；`v1.0.1` 公开包已包含。
 
 仅作者自用的完整数据测试包使用 `-BundleData`，文件名带 `-full` 后缀：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -BundleData -VersionName 1.0.0
-# dist\th15-1.0.0-android-apk-full.apk
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -BundleData -VersionName 1.0.1
+# dist\th15-1.0.1-android-apk-full.apk
 ```
 
 `-full` 包内含原版基底、BGM 与字体，**仅限个人自用，不得上传或公开分发**。
