@@ -43,9 +43,10 @@ void localize_anm_textures(AnmResource& file){
         // The authorized beauty archive replaces these two complete artwork
         // layers. Chinese patch PNGs for them are re-baked from the original
         // art and would overwrite the author's loading screen and right-side
-        // front panel even though the beauty switch is ON. Keep the beauty
-        // pixels for these two conflicts; all other Chinese UI/text overrides
-        // (including title labels) still apply normally.
+        // front panel even though the beauty switch is ON. English patch PNGs
+        // collide with the same two compatible textures. Keep the beauty
+        // pixels for these conflicts in either language; other UI/text
+        // overrides (including title labels) still apply normally.
         if(host::beautification_enabled()&&
            (first.name=="loading/sig1280.png"||first.name=="front/front00.png")){
             host::log("i18n: keeping beautified texture %s",first.name.c_str());continue;

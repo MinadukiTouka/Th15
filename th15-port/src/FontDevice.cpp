@@ -7,6 +7,7 @@
 namespace th15::sdl {
 namespace {
 #include "zh_spellmap.inc" // generated CP932 key -> GBK value dictionary
+#include "en_spellmap.inc" // generated CP932 key -> English CP932 value dictionary
 
 const std::string* chinese_translation(const std::string& source){
     static bool ready=false;static std::unordered_map<std::string,std::string> table;
@@ -16,6 +17,24 @@ const std::string* chinese_translation(const std::string& source){
             auto u16=[](const u8* p){return u32(p[0])|u32(p[1])<<8;};
             auto u32le=[](const u8* p){return u32(p[0])|u32(p[1])<<8|u32(p[2])<<16|u32(p[3])<<24;};
             const u8* end=zh_spellmap_blob+sizeof(zh_spellmap_blob);const u8* p=zh_spellmap_blob+8;
+            if(p+4<=end){const u32 count=u32le(p);p+=4;
+                for(u32 i=0;i<count&&p+4<=end;++i){const u32 kn=u16(p),vn=u16(p+2);p+=4;if(kn+vn>size_t(end-p))break;
+                    table.emplace(std::string(reinterpret_cast<const char*>(p),kn),std::string(reinterpret_cast<const char*>(p+kn),vn));p+=kn+vn;
+                }
+            }
+        }
+    }
+    const auto found=table.find(source);return found==table.end()?nullptr:&found->second;
+}
+
+const std::string* english_translation(const std::string& source){
+    static bool ready=false;static std::unordered_map<std::string,std::string> table;
+    if(!ready){
+        ready=true;
+        if(sizeof(en_spellmap_blob)>=12&&!std::memcmp(en_spellmap_blob,"TH15ENSP",8)){
+            auto u16=[](const u8* p){return u32(p[0])|u32(p[1])<<8;};
+            auto u32le=[](const u8* p){return u32(p[0])|u32(p[1])<<8|u32(p[2])<<16|u32(p[3])<<24;};
+            const u8* end=en_spellmap_blob+sizeof(en_spellmap_blob);const u8* p=en_spellmap_blob+8;
             if(p+4<=end){const u32 count=u32le(p);p+=4;
                 for(u32 i=0;i<count&&p+4<=end;++i){const u32 kn=u16(p),vn=u16(p+2);p+=4;if(kn+vn>size_t(end-p))break;
                     table.emplace(std::string(reinterpret_cast<const char*>(p),kn),std::string(reinterpret_cast<const char*>(p+kn),vn));p+=kn+vn;
@@ -79,6 +98,7 @@ bool FontDevice::text(AnmVm& vm,const DialogueText& request){
     // dialogue/music text is not a dictionary key and passes through unchanged.
     DialogueText localized=request;
     if(host::uses_gbk())if(const auto* value=chinese_translation(localized.bytes))localized.bytes=*value;
+    else if(host::current_language()==host::GameLanguage::English)if(const auto* value=english_translation(localized.bytes))localized.bytes=*value;
     TextLayout layout;if(!TextLayout::dialogue(vm,localized,fallback,layout)){error="Missing text animation or style";return false;}if(!preload(localized.font))return false;const u32 handle=graphics.texture(*layout.resource,layout.texture);auto* image=graphics.pixels(handle);if(!image){error="Text texture was not prepared";return false;}
     if(!raster.write(*image,layout.region,localized.bytes,layout.style)){error="Original text raster bounds or format";return false;}graphics.changed(handle,{u32(layout.region.left),u32(layout.region.top),u32(layout.region.right),u32(layout.region.bottom)});vm.visual.flags|=1;++writes;return true;
 }

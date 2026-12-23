@@ -1,5 +1,13 @@
 # TH15 Android 移植计划
 
+## v1.0.2 English 试验包（2026-12-23，本地构建未发布）
+
+- [x] 从 thcrap `lang_en` 转换 36 个 MSG：1355 个对话组，省略16行伪ruby，压平319行富文本标签。
+- [x] 60 个英文符卡名、17 曲英文标题/评论；`en_spellmap.inc`、`musiccmt.txt`。
+- [x] 56 张兼容 PNG 入包，排除12张尺寸/图集不兼容、2张仅1.00a的备用名。
+- [x] 保持原语言下拉：加入英文包与 SHA-256 后自动出现 English；CC BY-SA4.0 许可与 NOTICE。
+- [x] 公开与 full 构建、静态校验完成；无在线设备，未安装、未真机/截图验证。未发 Release/评论。
+
 ## v1.0.1（2026-12-23，已构建）
 
 - [x] 导入兼容：旧 `identify` 只认显示名；现在同时用文档 SIZE / AssetFileDescriptor 长度识别，

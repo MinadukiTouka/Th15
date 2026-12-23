@@ -8,12 +8,13 @@
 | --- | --- | --- |
 | 日本語 | 无需包（1.00b 基底） | 默认 |
 | 简体中文 | `assets/i18n/th15_zh.zip` | **已内置**，来自用户提供的喵玉汉化组 / THB学园汉化补丁 |
-| English | `assets/i18n/th15_en.zip` | **用户确认日后版本补齐**；当前未构建、UI 不显示；保留代码槽位 |
+| English | `assets/i18n/th15_en.zip` | **v1.0.2 试验版已内置**：thcrap `lang_en` 文本 + 56 张兼容 PNG；限制见 `en/README.md` |
 
 `assets/i18n/` 是 Android Gradle 的额外 assets 源目录。`zh/manifest.json`
 记录生成包内 104 项的路径、原始长度和 SHA-256，以及包整体的 SHA-256。
-`tools/build_i18n_pack.py` 是生成器；它只读用户压缩包提取出的 `th15.sdb`，
-不会写回压缩包、相邻工程或 C 盘工具目录。
+`tools/build_i18n_pack.py` 是中文生成器；它只读用户压缩包提取出的 `th15.sdb`，
+不会写回压缩包、相邻工程或 C 盘工具目录。英文试验包由
+`tools/build_en_i18n_pack.py` 生成，`en/manifest.json` 记录 94 项、来源与排除的 12 张图。
 
 ## 运行时优先级
 
@@ -26,10 +27,9 @@
 
 ## 当前限制
 
-- **英文版不在用户给的 zip 内**。zip 的 26 个条目只有日文原版和中文补丁，
-  已逐项核对哈希/内容；没有官方/第三方英文存档可供做真实的 diff，不伪造英文包。
-  用户已确认先不管英文、只保留中日；当前语言对话框只显示真实可用的日本語/简体中文，
-  将来加入审核后的 `th15_en.zip` 并通过 `PatchInstaller` 的哈希闸门后才会显示 English。
+- 用户提供的原始 zip 没有英文，已逐项核对。v1.0.2 的试验英文包来自用户同意使用的
+  Touhou Patch Center `thcrap lang_en`（CC BY-SA 4.0），不是官方英文版；
+  当前只覆盖文字与兼容 PNG，详见 `en/README.md`。
 - 中文差异包 65 张 PNG 中，49 组（含启动图、标题画面、结局等）与嵌入纹理的
   名称/尺寸拆分兼容，会在运行时覆盖；7 张 `front/logo/st0[1-7]logo.png`
   的原 ANM 图集布局不是简单横向条带，目前安全跳过并保留日文基底图。

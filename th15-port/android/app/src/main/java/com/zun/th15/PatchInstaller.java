@@ -22,17 +22,18 @@ import java.util.zip.ZipInputStream;
  * as complete. No base th15.dat is duplicated here.
  */
 final class PatchInstaller {
-    // Keep in sync with localization/zh/manifest.json (reviewed 2015-12-23 patch).
+    // Keep in sync with localization/{zh,en}/manifest.json.
     private static final String ZH_SHA256 =
             "2d58cdf506954f3a689438a1764e129af904c1ea8a2c6983cba36e698cc2340f";
+    private static final String EN_SHA256 =
+            "a79b3ba51d5cf82eaab2a70ce2d7d8f8acfcdd6ddeac65ce940ed3baa22b5dec";
     private static final String MARKER = ".complete";
 
     private PatchInstaller() {}
 
     private static String expectedDigest(String language) throws IOException {
         if (LaunchSettings.LANG_ZH.equals(language)) return ZH_SHA256;
-        // Deliberately no guessed digest for English: until its actual game
-        // data is supplied, a bogus "en" pack must never be considered valid.
+        if (LaunchSettings.LANG_EN.equals(language)) return EN_SHA256;
         throw new IOException("没有可用的 " + language + " 语言差异包");
     }
 

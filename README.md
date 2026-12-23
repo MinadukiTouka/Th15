@@ -40,7 +40,7 @@ If any rights holder believes this project infringes their rights, please contac
 - 游戏核心：[Ritosa2333/th15](https://github.com/Ritosa2333/th15) 的 C++ 重写
 - 平台基线：[saekaze/th15-switch](https://github.com/saekaze/th15-switch)（Switch 原生移植）
 - Android 层：SDL2、OpenGL ES 3、Android 音频输出、Java 启动器、Gradle/NDK 打包
-- 当前版本：`1.0.1`（`versionCode 10001`），包名 `com.zun.th15`
+- 当前版本：`1.0.2`（`versionCode 10002`），包名 `com.zun.th15`
 - 官网 / 发布站：<https://minadukitouka.github.io/touka-touhou-droid/>
 - 发布包：[GitHub Releases](https://github.com/MinadukiTouka/Th15/releases)
 
@@ -58,7 +58,8 @@ If any rights holder believes this project infringes their rights, please contac
 - [x] 修复灵梦 Bomb 生效期间保存检查点误用 live 动画句柄，导致最终关击破后退回启动页的问题
 - [x] 修复系统文件选择器返回改名/无显示名文件时导入无法识别；官方 DLsite 1.00b 文件可导入
 - [x] 修复美化开启时中文差异贴图覆盖授权美化归档，导致右侧面板与加载图未显示美化的问题
-- [ ] English 暂缓：目前没有英文数据包，不在启动器显示不可用的语言选项
+- [x] English 试验包：thcrap `lang_en` 的 36 个消息文件、60 个符卡名、17 曲标题/评论与 56 张兼容 PNG
+- [ ] 英文排版/富文本/ruby 完整适配：当前试验版仅纯文字与兼容图片，见 `localization/en/README.md`
 
 本项目已经通过测试，但任何软件都无法保证没有缺陷；实际使用中仍可能存在尚未探出的 bug，
 欢迎通过仓库 Issues 反馈复现步骤、设备型号和 `th15-android.log`。
@@ -82,8 +83,8 @@ If any rights holder believes this project infringes their rights, please contac
   （支持一次多选，也允许分开导入）；逐字节校验大小与 SHA-256 后原子写入应用私有目录，
   无效文件不会覆盖已有有效数据。文件被下载器/文件管理器改名、缺少显示名或带“(1)”后缀时，
   会按精确字节数与完成后的 SHA-256 识别，不依赖文件名；官方 DLsite 1.00b 原档可正常导入
-- 语言选择沿用 TH095 风格：「🌐 语言」下拉，当前只有 `日本語`、`简体中文`
-- 繁体中文和 English 未提供，不显示不可用选项，不伪造语言包
+- 语言选择沿用 TH095 风格：「🌐 语言」下拉，当前有 `日本語`、`简体中文`、`English`
+- English 是 `thcrap lang_en` 转换的**试验版**；没有提供的语言不显示、不伪造语言包
 - 界面最下方是官网链接：<https://minadukitouka.github.io/touka-touhou-droid/>
 - 界面中文/日文属于游戏外启动器；选择「简体中文」只影响游戏内数据与字体
 
@@ -98,6 +99,19 @@ If any rights holder believes this project infringes their rights, please contac
 - 7 张阶段标题图因原版 ANM 图集布局与汉化 PNG 不一致而保留日文；
   其他差异纹理会检查尺寸/像素格式后应用
 - 汉化文本与译文权利归原作者（喵玉汉化组 / THB学园），本项目只做数据格式与渲染适配
+
+### English 试验版
+
+- 数据源为 Touhou Patch Center 的 thcrap `lang_en`，不移植 thcrap 的 Windows DLL/注入层；
+  用 `tools/build_en_i18n_pack.py` 转成现有差异包，语言下拉样式不变
+- 36 个故事/结局 MSG 共替换 1355 个对话组；60 个符卡名、17 曲音乐标题与评论为英文
+- 70 张源 PNG 中：12 张尺寸/图集不兼容排除，2 张 `v1.00a` 旧名不用于 1.00b，实际内置 56 张
+- 16 行 ruby 注音省略（保留正文行）；319 行的 thcrap 富文本标记只保留可见文字，
+  丢失颜色、斜体、粗体、居中/制表位等样式；少量非 CP932 标点改成 ASCII
+- 因 `title_logo`、阶段 logo、2 张头像及 2 张 ascii 图等 12 张不能覆盖，那些图仍是日文/原版
+- 英文译文来自 Touhou Patch Center 贡献者，按 **CC BY-SA 4.0** 许可，
+  署名、修改说明和许可全文见 `localization/en/README.md`；源码许可不覆盖译文和原版素材
+- 当前为试验包，尚未做英文模式真机验证；宽度、换行与菜单可能溢出
 
 ### 第三方美化包
 
@@ -157,18 +171,18 @@ If any rights holder believes this project infringes their rights, please contac
 Set-ExecutionPolicy -Scope Process Bypass -Force
 . .\tools\env.ps1
 
-# 公开包：输出 dist\th15-1.0.1-android-apk.apk（没有额外后缀）
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.1
+# 公开包：输出 dist\th15-1.0.2-android-apk.apk（没有额外后缀）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.2
 ```
 
 公开包内置字体和项目已跟踪的汉化差异资源，不内置原版 `th15.dat` / `thbgm.dat`。
-第三方美化归档已获公开分发授权，在本地素材存在时会自动一并内置；`v1.0.1` 公开包已包含。
+第三方美化归档已获公开分发授权，在本地素材存在时会自动一并内置；`v1.0.2` 公开包已包含。
 
 仅作者自用的完整数据测试包使用 `-BundleData`，文件名带 `-full` 后缀：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -BundleData -VersionName 1.0.1
-# dist\th15-1.0.1-android-apk-full.apk
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -BundleData -VersionName 1.0.2
+# dist\th15-1.0.2-android-apk-full.apk
 ```
 
 `-full` 包内含原版基底、BGM 与字体，**仅限个人自用，不得上传或公开分发**。

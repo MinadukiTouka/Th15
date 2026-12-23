@@ -29,7 +29,7 @@ val minSdkLevel = (prop("th15.minSdk") ?: "21").toInt()
 val appChannel = (prop("th15.channel") ?: "release").also {
     if (it !in listOf("release", "dev", "debug")) throw GradleException("th15.channel $it: release, dev or debug")
 }
-val appVersion = prop("th15.versionName") ?: "1.0.1"
+val appVersion = prop("th15.versionName") ?: "1.0.2"
 val doMinify = (prop("th15.minify") ?: "false").toBoolean()
 
 // The real pack supplied by bilibili@封獣ぬえちゃん is a full TH15 archive with
@@ -113,7 +113,7 @@ android {
         applicationId = "com.zun.th15"
         minSdk = minSdkLevel
         targetSdk = 36
-        versionCode = (prop("th15.versionCode") ?: "10001").toInt()
+        versionCode = (prop("th15.versionCode") ?: "10002").toInt()
         versionName = appVersion
         ndk { abiFilters += abiList }
         externalNativeBuild { ndkBuild { } }
