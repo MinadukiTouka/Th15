@@ -53,4 +53,6 @@
 | D-049 | ~~v1.1.0可选省电显示~~ 已撤回 | 用户指出这不是优化 | 隔帧draw只降体验非优化；ApplicationState/AndroidMain/GameActivity/LaunchSettings/UiText省电项全部回滚 |
 | D-050 | ~~v1.1.0后台事件阻塞等待~~ 已撤回 | 用户要求回滚 | 只影响后台耗电、不是原60fps运行时优化；AndroidMain恢复原轮询 |
 | D-051 | v1.1.0版本号/不构建 | 2026-12-24 | 默认1.1.0/11000仅保留启动器多语言源码；未跑Gradle/NDK、未新APK、未装手机、未推远端/Release/Issue；dist仍1.0.10 |
-| D-052 | 运行时性能先测量再改 | 进行中 | 回滚后从v1.0.10真实日志已知60fps/deferred队列生效/sub_uploads0；下一步查CPU profile、GL状态冗余、重复/被遮挡绘制，禁止用降帧充当优化 |
+| D-052 | 运行时性能不接受降帧充当优化 | 已定 | 回滚后从v1.0.10日志已知60fps/deferred队列生效/sub_uploads0；禁止用降帧/停后台冒充优化 |
+| D-053 | draw_batch改走普通合并路径 | v1.1.0源码候选，未构建验证 | 原来是先flush再issue必然单独draw；改为复制进普通triangle batching，同state才合并，不改顺序/画面。待A/B gl_draws等 |
+| D-054 | commit只清黑边不清将被覆盖的画面 | v1.1.0源码候选，未构建验证 | 高分辨率窗口每帧清全屏再blit覆盖中间；改为scissor只清pillarbox/letterbox。黑边仍每帧清，多缓冲安全；待测 |

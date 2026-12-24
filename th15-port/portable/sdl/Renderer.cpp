@@ -79,10 +79,13 @@ void Renderer::bind_framebuffer(GLenum target,GLuint id){
  if((read&&readFramebuffer!=id)||(draw&&drawFramebuffer!=id)){glBindFramebuffer(target,id);++stats.framebufferBinds;if(read)readFramebuffer=id;if(draw)drawFramebuffer=id;}
 }
 void Renderer::draw_batch(u32 count,const void* data,u32 stride){
- // The game already coalesced these triangles. Consume while its arena is
- // valid, without retaining a pointer to a buffer the next sprite can reuse.
- flush();++stats.calls;state.stride=stride;stats.directBytes+=count*3*stride;
- issue(state,Topology::Triangles,count,data,count*3*stride,nullptr,IndexType::UInt16,nullptr,0);
+ // The caller already coalesced these triangles, but its arena is reused by
+ // the next sprite. Copy through the normal triangle batching path instead of
+ // forcing a separate GL draw. This merges adjacent compatible batches (for
+ // example AnmRenderer's 6144-vertex capacity splits) without changing order.
+ // Still consume every byte synchronously; no caller-owned pointer is kept.
+ stats.directBytes+=count*3*stride;
+ draw(Topology::Triangles,count,data,stride);
 }
 void Renderer::transform(MatrixKind kind,const void* p){auto& m=state.matrix[u32(kind)];if(std::memcmp(m.data(),p,64))std::memcpy(m.data(),p,64);}
 void Renderer::viewport(const Viewport& v){state.viewport=v;}
@@ -315,7 +318,23 @@ bool Renderer::commit(){
  int pw=dw,ph=dw*3/4;if(ph>dh){ph=dh;pw=dh*4/3;}const int px=(dw-pw)/2,py=(dh-ph)/2;
  picture={px,py,pw,ph,dw,dh};
  bind_framebuffer(GL_DRAW_FRAMEBUFFER,0);glDisable(GL_SCISSOR_TEST);glColorMask(true,true,true,true);drawState.pipeline.colorMask=15;
- glViewport(0,0,dw,dh);drawState.has_viewport=false;glClearColor(0,0,0,1);glClear(GL_COLOR_BUFFER_BIT);
+ glViewport(0,0,dw,dh);drawState.has_viewport=false;glClearColor(0,0,0,1);
+ // The very next blit overwrites every pixel of the picture rectangle. Clear
+ // only the black bars outside it instead of clearing the whole high-res
+ // drawable and then immediately writing the picture a second time. This is
+ // identical output (every picture pixel comes from the blit) with less fill
+ // bandwidth; bars are still cleared every frame, so buffer rotation is safe.
+ const int bottom=dh-py-ph;
+ glEnable(GL_SCISSOR_TEST);
+ const auto clear_bar=[&](int x,int y,int width,int height){
+  if(width<=0||height<=0)return;
+  glScissor(x,y,width,height);glClear(GL_COLOR_BUFFER_BIT);
+ };
+ clear_bar(0,0,px,dh);                             // left pillar
+ clear_bar(px+pw,0,dw-(px+pw),dh);                 // right pillar
+ clear_bar(px,0,pw,py);                            // top band (if any)
+ clear_bar(px,py+ph,pw,bottom);                    // bottom band (if any)
+ glDisable(GL_SCISSOR_TEST);
  bind_framebuffer(GL_READ_FRAMEBUFFER,g.framebuffer);
  const u32 sw=s.width*s.renderScale,sh=s.height*s.renderScale;
  glBlitFramebuffer(0,0,sw,sh,px,py+ph,px+pw,py,GL_COLOR_BUFFER_BIT,pw==int(sw)&&ph==int(sh)?GL_NEAREST:GL_LINEAR);
