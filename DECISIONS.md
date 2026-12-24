@@ -44,3 +44,7 @@
 | D-040 | 额外排除 title_item00.png（第13张，非同12） | v1.0.6已真机验证 | thcrap英文PNG靠运行时文字替换，按钮区透明；覆盖导致可点但不可见。回退原版图；其本身含英文菜单。beauty ON/OFF菜单均可见 |
 | D-041 | v1.0.6/10006为本地手机测试版 | 只安装公开包到OnePlus，未发布 | 用户明确授权此次public上手机；English+美化ON恢复，尚未推远端/Release/Issue |
 | D-042 | English未解锁音乐警告采用thcrap已有英文 | v1.0.7/10007已真机验证 | 原生TitleMusicRoom硬编码8行警告；用stringdefs.js th10 Music Room spoiler1..5五句，去<c$>标记并按原版全角缩进。生成器读取校验并记录；Music Room No.4警告五句英文截图 |
+| D-043 | 修复English符卡名不生效 | v1.0.9已构建 | FontDevice文本翻译的无花括号else绑定到chinese_translation内层if，English分支从未执行；明确花括号分派后启用60条映射，中文/日文不变 |
+| D-044 | title_item00改为混合图集，pause_title居中适配 | v1.0.9真机续关画面已验证 | thcrap EN主菜单区透明，整张排除会漏续关提示；保留原版主菜单+仅覆盖右侧英文Shot/Bomb与Resume/Yes/No/Save区域。英文pause_title192x256居中贴入原256槽，不拉伸。最终57PNG入包 |
+| D-045 | 英文对话自动折行与气泡限宽 | v1.0.9已构建 | 转换期按单词折到≤74列并断言每框≤2行；仅对opcode17，共1203行最大74。Dialogue.cpp English气泡state.width≤864（balloon+16），其他语言原样。待用户真机看长句 |
+| D-046 | v1.0.9/10009为本地测试 | 只装公开包到OnePlus，未发布 | 续关/Yes/No真机英文截图；手机保持English+美化ON；未推远端/Release/Issue |

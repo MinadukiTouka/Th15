@@ -1,5 +1,12 @@
 # TH15 Android 移植计划
 
+## v1.0.9 英文符卡名/续关/折行（2026-12-24，真机续关提示已验证）
+
+- [x] FontDevice 英文分支悬空 else 修正，60 个符卡名映射实际启用。
+- [x] title_item00 合成回原版主菜单 + thcrap 英文续关/Yes/No/Save 提示；pause_title 居中适配。
+- [x] 对话转换按词折到≤74列、每框≤2行；英文气泡宽度上限864（+16=880）。
+- [x] v1.0.9 公开包安装 OnePlus：PlayerSelect 续关提示已英文、主菜单正常、60fps；符卡/长对话待用户继续手测。
+
 ## v1.0.7 English 未解锁音乐警告（2026-12-24，本地公开包真机已验证）
 
 - [x] 核实 thcrap `lang_en/stringdefs.js` 已有 `th10 Music Room spoiler 1..5`，采用官方五句。

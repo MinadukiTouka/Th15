@@ -97,8 +97,13 @@ bool FontDevice::text(AnmVm& vm,const DialogueText& request){
     // spell banners are positioned from the Chinese byte length. Already-GBK
     // dialogue/music text is not a dictionary key and passes through unchanged.
     DialogueText localized=request;
-    if(host::uses_gbk())if(const auto* value=chinese_translation(localized.bytes))localized.bytes=*value;
-    else if(host::current_language()==host::GameLanguage::English)if(const auto* value=english_translation(localized.bytes))localized.bytes=*value;
+    if(host::uses_gbk()){
+        if(const auto* value=chinese_translation(localized.bytes))localized.bytes=*value;
+    }else if(host::current_language()==host::GameLanguage::English){
+        // Keep braces around the nested if: without them the else below binds
+        // to chinese_translation()'s if and the entire English branch is dead.
+        if(const auto* value=english_translation(localized.bytes))localized.bytes=*value;
+    }
     TextLayout layout;if(!TextLayout::dialogue(vm,localized,fallback,layout)){error="Missing text animation or style";return false;}if(!preload(localized.font))return false;const u32 handle=graphics.texture(*layout.resource,layout.texture);auto* image=graphics.pixels(handle);if(!image){error="Text texture was not prepared";return false;}
     if(!raster.write(*image,layout.region,localized.bytes,layout.style)){error="Original text raster bounds or format";return false;}graphics.changed(handle,{u32(layout.region.left),u32(layout.region.top),u32(layout.region.right),u32(layout.region.bottom)});vm.visual.flags|=1;++writes;return true;
 }

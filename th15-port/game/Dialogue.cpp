@@ -1,4 +1,5 @@
 #include "Dialogue.hpp"
+#include "../src/Language.hpp"
 #include <algorithm>
 #include <cstdlib>
 namespace th15 {
@@ -17,7 +18,14 @@ bool Dialogue::draw_line(const MessageInstruction& c){
     const auto font=state.flags&2?1:0;const u32 color=state.colors[std::clamp(state.speaker,0,2)];
     if(!state.line&&!state.box_visible){state.width=0;for(u32 i=0;i<4;i++){DialogueText clear{state.handles[6+i],"  ",font,i<2?0:1,color};if(!check(host.text(clear),"Dialogue text clear failed"))return false;}state.box_visible=1;for(u32 i=6;i<10;i++)if(!check(host.interrupt(state.handles[i],3),"Dialogue box interrupt failed"))return false;}
     if(!text.empty()&&text[0]=='|'){char* end=nullptr;const auto a=std::strtol(text.c_str()+1,&end,10);if(!end||*end!=',')return check(false,"Invalid MSG ruby width");const auto b=std::strtol(end+1,&end,10);if(!end||*end!=',')return check(false,"Invalid MSG ruby offset");DialogueText request{ruby,std::string(end+1),2,i32(b),0,state.position,true,{i32(a),i32(b)},0xa0a0a0,i32(a)};return check(host.text(request)&&host.interrupt(ruby,2,state.line==0),"Dialogue ruby text failed");}
-    const u32 raw=(u32(text.size())*8u&~15u)-28u;state.width=std::max(float(double(raw)*2.),state.width);const i32 style=state.speaker+i32((state.flags>>2&15)*2)+(state.line?8:0);
+    const u32 raw=(u32(text.size())*8u&~15u)-28u;state.width=std::max(float(double(raw)*2.),state.width);
+    // Original byte-length sizing assumes two-byte Japanese glyphs. English
+    // letters are one byte each, so a correctly word-wrapped 74-column line
+    // still gets a balloon wider than the 1280-pixel screen. Its real glyph
+    // width is at most ~9px per character at this font; cap the balloon to
+    // 864+16px so it stays on-screen while retaining room around the text.
+    if(host::current_language()==host::GameLanguage::English)state.width=std::min(state.width,864.f);
+    const i32 style=state.speaker+i32((state.flags>>2&15)*2)+(state.line?8:0);
     if(!remove_balloon())return false;if(!check(host.create_balloon(resources.balloons,style+221,state.position,state.width,style,state.handles[11]),"Dialogue balloon creation failed"))return false;state.balloon_style=style;
     DialogueText request{handle,text,font,0,color,state.position,true};if(!check(host.text(request),"Dialogue text painting failed"))return false;
     if(state.speaker>=1){for(u32 i=6;i<10;i++)if(!check(host.position(state.handles[i],state.position),"Dialogue text position failed"))return false;}

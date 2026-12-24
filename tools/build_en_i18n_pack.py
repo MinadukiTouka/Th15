@@ -7,15 +7,17 @@ Source inputs (kept outside git because they are third-party data):
   --msg-dir      original Japanese MSG files, straight from the user's th15.dat
 
 The output contains only English text replacements and PNG overlays that fit
-the existing native overlay format. No original th15.dat or Japanese text is
-embedded in the pack. Ruby pseudo-lines are omitted in this trial, twelve PNGs
-whose dimensions/atlas layout the loader rejects are excluded, and the
-incomplete title_item00.png is excluded separately to keep the main menu usable.
+the existing native overlay format. No original th15.dat is embedded. Ruby
+pseudo-lines are omitted and eleven PNGs whose dimensions/atlas layout the
+loader rejects are excluded. pause_title.png is centered to the original atlas
+size, and title_item00.png combines the original main menu with thcrap's
+translated Shot/Bomb hints and resume prompt.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import re
 import struct
@@ -32,7 +34,6 @@ ROOT = Path(__file__).resolve().parent.parent
 # not part of the 1.00b set.)
 INCOMPATIBLE_PNG = {
     "ascii/loading.png",                 # 256x63 vs original 256x256
-    "ascii/pause_title.png",             # 192x256 vs original 256x256
     "face/enemy7/face07n2.png",           # geometry changed
     "face/pl02/face_pl02hp.png",          # geometry changed
     "front/logo/st01logo.png",            # vertical/mixed-slice atlas
@@ -45,12 +46,49 @@ INCOMPATIBLE_PNG = {
     "title/title_logo.png",               # 1264x812 vs original 600x730
 }
 
-# Not a geometry problem: thcrap's English title_item00.png deliberately
-# leaves the main-menu glyph atlas (Game Start / Extra Start / ... / Quit)
-# transparent because its Windows runtime substitutes those labels elsewhere.
-# Applying this PNG to this renderer erases the clickable-but-invisible main
-# menu, so keep the original image until those labels are properly converted.
-SEMANTICALLY_INCOMPLETE_PNG = {"title/title_item00.png"}
+def adapt_png(name: str, data: bytes) -> bytes:
+    """Fit the English pause-title atlas into the original 256px texture.
+
+    thcrap supplies it at 192x256 for its patched renderer. The original TH15
+    atlas slot is 256x256; centering the smaller transparent image preserves
+    proportions and lets the unchanged ANM sprites show the translated labels.
+    """
+    if name != "ascii/pause_title.png":
+        return data
+    from PIL import Image
+    image = Image.open(io.BytesIO(data)).convert("RGBA")
+    if image.size != (192, 256):
+        raise ValueError(f"unexpected English pause title size: {image.size}")
+    canvas = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    canvas.alpha_composite(image, (32, 0))
+    out = io.BytesIO()
+    canvas.save(out, format="PNG", optimize=False)
+    return out.getvalue()
+
+
+def compose_title_item(english_png: bytes, original_png: Path) -> bytes:
+    """Keep the original main menu while taking thcrap's resume translations.
+
+    thcrap's English title_item00.png leaves the main-menu area transparent
+    because its Windows runtime supplies those labels separately. Our renderer
+    uses this one atlas directly, so take the whole original image and replace
+    only the right-side regions translated by thcrap:
+      * y 0..123: Shot / Bomb button hints (keep original Slow / Pause at 124+)
+      * y 560..849: resume-from-save prompt, Yes / No, checkpoint available.
+    The English PNG is RGBA, so transparent margins in those rectangles also
+    erase the original Japanese pixels instead of leaving ghosts underneath.
+    """
+    from PIL import Image
+    english = Image.open(io.BytesIO(english_png)).convert("RGBA")
+    original = Image.open(original_png).convert("RGBA")
+    if english.size != (1024, 1024) or original.size != (1024, 1024):
+        raise ValueError("unexpected title_item00 atlas dimensions")
+    merged = original.copy()
+    for left, top, right, bottom in ((512, 0, 1024, 124), (512, 560, 1024, 850)):
+        merged.paste(english.crop((left, top, right, bottom)), (left, top))
+    out = io.BytesIO()
+    merged.save(out, format="PNG", optimize=False)
+    return out.getvalue()
 
 
 def sha(data: bytes) -> str:
@@ -110,6 +148,34 @@ def for_engine(s: str) -> str:
              .replace("\u201d", '"'))
 
 
+def wrap_dialogue(lines: list[str], columns: int = 74) -> list[str]:
+    """Reflow one speech balloon with word boundaries, keeping at most 2 lines.
+
+    The original engine has two text positions per dialogue box. thcrap's
+    English lines come from its proportional-width Windows runtime and can be
+    wider than this 1280-wide renderer. At the original 17px font each glyph
+    advances 9px; 74 columns is at most 666px and all 1355 boxes fit in two
+    lines after reflow (asserted by the caller).
+    """
+    text = " ".join(part.strip() for part in lines if part.strip())
+    wrapped = []
+    current = ""
+    for word in text.split():
+        if len(word) > columns:
+            raise ValueError(f"dialogue word wider than {columns}: {word!r}")
+        candidate = word if not current else current + " " + word
+        if len(candidate) <= columns:
+            current = candidate
+        else:
+            wrapped.append(current)
+            current = word
+    if current:
+        wrapped.append(current)
+    if not wrapped or len(wrapped) > 2:
+        raise ValueError(f"dialogue cannot fit two lines at {columns} columns: {lines!r}")
+    return wrapped
+
+
 def encrypt(plain: bytes) -> bytes:
     out = bytearray()
     key, step = 0x77, 7
@@ -167,13 +233,25 @@ def convert_message(original: bytes, diff: dict, name: str) -> tuple[bytes, dict
             if lines is None:
                 raise ValueError(f"{name}: no thcrap diff for dialogue group {bi}/{time}")
             replaced += 1
-            for line in lines["lines"]:
+            if op == 17:
+                visible = []
+                for line in lines["lines"]:
+                    if line.startswith("|"):
+                        ruby_omitted += 1
+                        continue
+                    visible.append(for_engine(line))
+                output_lines = wrap_dialogue(visible)
+            else:
+                output_lines = []
+                for line in lines["lines"]:
+                    if line.startswith("|"):
+                        ruby_omitted += 1
+                        continue
+                    output_lines.append(for_engine(line))
+            for line in output_lines:
                 if line.startswith("|"):
-                    # thcrap's .exe plugin fills the numeric width/offset using
-                    # Windows font metrics; the plain line below it is kept.
-                    ruby_omitted += 1
-                    continue
-                plain = for_engine(line).encode("cp932")
+                    raise ValueError(f"{name}: ruby pseudo-line survived flattening")
+                plain = line.encode("cp932")
                 if not plain or len(plain) >= 254:
                     raise ValueError(f"{name}: empty or oversized line: {line!r}")
                 cipher = encrypt(plain)
@@ -329,6 +407,8 @@ def main() -> int:
     ap.add_argument("--thcrap-dir", type=Path, default=ROOT / ".build-tmp/thcrap-lang-en")
     ap.add_argument("--png-dir", type=Path, default=ROOT / ".build-tmp/thcrap-en-png")
     ap.add_argument("--msg-dir", type=Path, default=ROOT / ".build-tmp/th15-input/jp-base")
+    ap.add_argument("--title-original", type=Path,
+                    default=ROOT / ".build-tmp/title_item00-original.png")
     ap.add_argument("--pack", type=Path, default=ROOT / "localization/assets/i18n/th15_en.zip")
     ap.add_argument("--manifest", type=Path, default=ROOT / "localization/en/manifest.json")
     ap.add_argument("--generated-dir", type=Path, default=ROOT / "th15-port/android-host/generated")
@@ -370,24 +450,39 @@ def main() -> int:
     excluded_alt = []
     included_png = []
     excluded = []
+    adapted_png = {}
     for name in png_names:
         if ".v1.00a." in Path(name).name:
             excluded_alt.append(name)
         elif name in INCOMPATIBLE_PNG:
             excluded.append(name)
-        elif name in SEMANTICALLY_INCOMPLETE_PNG:
-            excluded.append(name)
         else:
-            data = (args.png_dir / name).read_bytes()
-            if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+            raw_png = (args.png_dir / name).read_bytes()
+            if not raw_png.startswith(b"\x89PNG\r\n\x1a\n"):
                 raise SystemExit(f"not a PNG: {name}")
+            if name == "title/title_item00.png":
+                data = compose_title_item(raw_png, args.title_original)
+            else:
+                data = adapt_png(name, raw_png)
             entries[f"data/{name}"] = data
             included_png.append(name)
-            sources[f"th15/{name}"] = sha(data)
-    missing_exclusions = (INCOMPATIBLE_PNG | SEMANTICALLY_INCOMPLETE_PNG) - set(excluded)
+            sources[f"th15/{name}"] = sha(raw_png)
+            if data != raw_png:
+                if name == "title/title_item00.png":
+                    adapted_png[name] = {
+                        "size": [1024, 1024],
+                        "base": "original TH15 title/title_item00.png",
+                        "baseSha256": sha(args.title_original.read_bytes()),
+                        "overlay": [[512, 0, 1024, 124], [512, 560, 1024, 850]],
+                        "reason": "restore original main menu; take English Shot/Bomb hints and resume/Yes/No/save prompt",
+                    }
+                else:
+                    adapted_png[name] = {"sourceSize": [192, 256], "targetSize": [256, 256],
+                                         "placement": [32, 0], "reason": "centered to original ANM texture dimensions"}
+    missing_exclusions = INCOMPATIBLE_PNG - set(excluded)
     if missing_exclusions:
         raise SystemExit(f"missing expected excluded PNGs: {sorted(missing_exclusions)}")
-    if len(png_names) != 70 or len(included_png) != 55 or len(excluded) != 13 or len(excluded_alt) != 2:
+    if len(png_names) != 70 or len(included_png) != 57 or len(excluded) != 11 or len(excluded_alt) != 2:
         raise SystemExit(f"unexpected PNG counts: all={len(png_names)} included={len(included_png)} excluded={excluded}")
 
     notice = (
@@ -396,9 +491,10 @@ def main() -> int:
         "Contributors: Touhou Patch Center lang_en translators.\n"
         "License: Creative Commons Attribution-ShareAlike 4.0 International "
         "(https://creativecommons.org/licenses/by-sa/4.0/).\n"
-        "Changes: converted jdiff to TH15 MSG, stripped thcrap layout markup, "
-        "omitted 16 ruby pseudo-lines, replaced non-CP932 punctuation, and "
-        "excluded PNGs incompatible with this renderer.\n"
+        "Changes: converted jdiff to TH15 MSG, word-wrapped long dialogue, "
+        "stripped thcrap layout markup, omitted 16 ruby pseudo-lines, replaced "
+        "non-CP932 punctuation, adapted pause_title.png, combined title_item00.png "
+        "with the original menu, and excluded PNGs incompatible with this renderer.\n"
         "The translation is not original game text and does not grant rights to "
         "ZUN's original game.\n"
     ).encode("utf-8")
@@ -430,13 +526,15 @@ def main() -> int:
         "messageFiles": len(msgs),
         "replacedGroups": sum(x["replacedGroups"] for x in msgs.values()),
         "rubyOmitted": sum(x["rubyOmitted"] for x in msgs.values()),
+        "dialogueWrapColumns": 74,
+        "dialogueBalloonMaxWidth": 880,
         "musicEntries": count,
         "musicWarningSource": "thcrap lang_en stringdefs.js: th10 Music Room spoiler 1..5",
         "musicWarningEnglish": music_warning,
         "spellNames": spell_count,
         "pngIncluded": len(included_png),
+        "pngAdapted": adapted_png,
         "pngExcludedIncompatible": sorted(set(excluded) & INCOMPATIBLE_PNG),
-        "pngExcludedIncomplete": sorted(set(excluded) & SEMANTICALLY_INCOMPLETE_PNG),
         "pngExcludedOldVersionName": sorted(excluded_alt),
         "sourcesSha256": dict(sorted(sources.items())),
         "entries": [{"path": name, "bytes": len(entries[name]), "sha256": sha(entries[name])}

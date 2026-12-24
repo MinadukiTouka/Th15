@@ -26,7 +26,7 @@ final class PatchInstaller {
     private static final String ZH_SHA256 =
             "2d58cdf506954f3a689438a1764e129af904c1ea8a2c6983cba36e698cc2340f";
     private static final String EN_SHA256 =
-            "7f34092e2b4af4706c8df45afca79b8b2e21831e2fb487230e206924c1379602";
+            "feccefa43975392c29ff0195279b222e2e7f3a6b53413b807c483a2996ee9674";
     private static final String MARKER = ".complete";
 
     private PatchInstaller() {}
