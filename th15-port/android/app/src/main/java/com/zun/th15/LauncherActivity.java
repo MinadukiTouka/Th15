@@ -1,6 +1,7 @@
 package com.zun.th15;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Context;
@@ -19,12 +20,9 @@ import android.text.style.UnderlineSpan;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
 
@@ -34,6 +32,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * TH15 Android launcher.
@@ -48,22 +47,31 @@ public class LauncherActivity extends Activity {
     /** Optional local-development assets produced by -BundleData. */
     private static final String[] BUNDLED = {"th15.dat", "thbgm.dat", "msgothic.ttc"};
     private static final int REQUEST_IMPORT_DATA = 4101;
+    /** Constant label: findable even when the selected UI language is unreadable. */
+    private static final String LANGUAGE_ENTRY = "\uD83C\uDF10 Language";
+    private static final String SITE_URL = "https://minadukitouka.github.io/touka-touhou-droid/";
+    /** Launcher UI languages in dialog order; each name is in its own script. */
+    private static final String[] UI_LANG_IDS = {"auto", "zh", "ja", "en", "ru", "es", "pt"};
+    private static final String[] UI_LANG_NAMES = {"中文", "日本語", "English", "Русский", "Español", "Português"};
 
+    private UiText t;
     private TextView status;
     private TextView detail;
     private TextView progress;
     private Button play;
     private Button importData;
     private boolean importing;
-    private Spinner languageSpinner;
-    private boolean languageInitializing;
     private Button handed;
     private Button cheat;
+    private Button powerSaver;
+    private Button uiLanguage;
+    private Button gameLanguage;
     private Switch beautify;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        t = UiText.forCode(LaunchSettings.uiLanguage(this));
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -81,17 +89,17 @@ public class LauncherActivity extends Activity {
         root.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("～ Legacy of Lunatic Kingdom  ·  Android 移植 · 原版 1.00b");
+        subtitle.setText(t.appSubtitle);
         subtitle.setTextSize(13f);
         subtitle.setTextColor(0xFFAAB6CC);
         subtitle.setPadding(0, dp(4), 0, dp(18));
         root.addView(subtitle);
 
-        LinearLayout.LayoutParams languageParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        languageParams.topMargin = dp(2);
-        languageParams.bottomMargin = dp(12);
-        root.addView(buildLanguageBar(), languageParams);
+        // Same place and constant wording as TH10: the first control after the
+        // title is always the UI language switch.
+        uiLanguage = button(LANGUAGE_ENTRY);
+        uiLanguage.setOnClickListener(v -> showUiLanguageDialog());
+        root.addView(uiLanguage);
 
         root.addView(card(status = text(18f, 0xFFF3F4F7)));
         root.addView(card(detail = text(13f, 0xFFAAB6CC)));
@@ -100,15 +108,15 @@ public class LauncherActivity extends Activity {
         root.addView(progress);
         root.addView(verticalGap(12));
 
-        play = button("开始游戏");
+        play = button(t.play);
         play.setOnClickListener(v -> onPlay());
         root.addView(play);
 
-        importData = button("导入游戏数据");
+        importData = button(t.importData);
         importData.setOnClickListener(v -> pickGameData());
         root.addView(importData);
 
-        Button again = button("重新检查游戏数据");
+        Button again = button(t.recheck);
         again.setOnClickListener(v -> refresh());
         root.addView(again);
 
@@ -126,19 +134,32 @@ public class LauncherActivity extends Activity {
         });
         root.addView(cheat);
 
+        powerSaver = button("");
+        powerSaver.setOnClickListener(v -> {
+            LaunchSettings.setPowerSaverEnabled(this, !LaunchSettings.isPowerSaverEnabled(this));
+            refresh();
+        });
+        root.addView(powerSaver);
+
+        gameLanguage = button("");
+        gameLanguage.setOnClickListener(v -> showGameLanguageDialog());
+        root.addView(gameLanguage);
+
         root.addView(verticalGap(16));
 
         beautify = new Switch(this);
-        String packLabel = "启用第三方美化包 bilibili@封獣ぬえちゃん";
+        String packLabel = t.beautify;
         SpannableString packCredit = new SpannableString(packLabel);
         int creditStart = packLabel.indexOf("bilibili@");
-        packCredit.setSpan(new StyleSpan(Typeface.ITALIC), creditStart, packLabel.length(),
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        // Keep the whole credit on the same line even on the 1080px Ace 3.
-        packCredit.setSpan(new RelativeSizeSpan(0.72f), creditStart, packLabel.length(),
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        packCredit.setSpan(new ForegroundColorSpan(0xFFB8C7DA), creditStart, packLabel.length(),
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (creditStart >= 0) {
+            packCredit.setSpan(new StyleSpan(Typeface.ITALIC), creditStart, packLabel.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            // Keep the whole credit on the same line even on the 1080px Ace 3.
+            packCredit.setSpan(new RelativeSizeSpan(0.72f), creditStart, packLabel.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            packCredit.setSpan(new ForegroundColorSpan(0xFFB8C7DA), creditStart, packLabel.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
         beautify.setText(packCredit);
         beautify.setTextSize(16f);
         beautify.setTextColor(0xFFFFF6D9);
@@ -151,7 +172,7 @@ public class LauncherActivity extends Activity {
         });
         root.addView(beautify);
 
-        String site = "官网：https://minadukitouka.github.io/touka-touhou-droid/";
+        String site = t.siteLabel + ": " + SITE_URL;
         SpannableString footerText = new SpannableString(site);
         int urlStart = site.indexOf("https://");
         footerText.setSpan(new UnderlineSpan(), urlStart, site.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -161,7 +182,7 @@ public class LauncherActivity extends Activity {
         footer.setPadding(0, dp(18), 0, dp(10));
         footer.setOnClickListener(v -> {
             try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(site.substring(urlStart))));
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(SITE_URL)));
             } catch (Exception ignored) {
             }
         });
@@ -197,35 +218,36 @@ public class LauncherActivity extends Activity {
         // the Play button. onPlay() extracts pending bundled files before
         // starting the native activity.
         if (archive.isFile()) {
-            status.setText("已找到 th15.dat");
+            status.setText(t.statusFound);
             status.setTextColor(0xFFB8E6B0);
             play.setEnabled(true);
             play.setAlpha(1f);
         } else if (isBundled("th15.dat")) {
-            status.setText("APK 内置数据待释放");
+            status.setText(t.statusBundled);
             status.setTextColor(0xFFFFD58A);
             play.setEnabled(true);
             play.setAlpha(1f);
         } else {
-            status.setText("缺少 th15.dat（原版 1.00b）");
+            status.setText(t.statusMissing);
             status.setTextColor(0xFFFFB18A);
             play.setEnabled(false);
             play.setAlpha(0.45f);
         }
 
-        detail.setText("数据目录：" + dir.getAbsolutePath()
-                + "\nthbgm.dat：" + (bgm.isFile() ? "有（可播放 BGM）" : "未放（游戏无声运行）"));
-        syncLanguageSpinner();
+        detail.setText(t.dataDirLabel + dir.getAbsolutePath()
+                + "\n" + t.bgmLabel + (bgm.isFile() ? t.bgmPresent : t.bgmMissing));
         handed.setText(labelForHandedness());
         cheat.setText(labelForCheatMove());
+        powerSaver.setText(labelForPowerSaver());
+        gameLanguage.setText(t.inGameCard + ": " + t.inGameOptions[gameLanguageIndex()]);
         if (!pending.isEmpty()) {
             StringBuilder names = new StringBuilder();
             for (String name : pending) {
-                if (names.length() > 0) names.append("、");
+                if (names.length() > 0) names.append(", ");
                 names.append(name);
             }
-            detail.append("\n待释放：" + names);
-            progress.setText("点「开始游戏」会先把 APK 内置数据释放到应用目录。");
+            detail.append("\n" + t.pendingLabel + names);
+            progress.setText(t.bundledHint);
         } else if (archive.isFile()) {
             progress.setText("");
         }
@@ -254,9 +276,9 @@ public class LauncherActivity extends Activity {
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
-            startActivityForResult(Intent.createChooser(intent, "选择 th15.dat 和 thbgm.dat"), REQUEST_IMPORT_DATA);
+            startActivityForResult(Intent.createChooser(intent, t.chooserTitle), REQUEST_IMPORT_DATA);
         } catch (ActivityNotFoundException e) {
-            progress.setText("系统没有可用的文件选择器");
+            progress.setText(t.noFilePicker);
         }
     }
 
@@ -275,7 +297,7 @@ public class LauncherActivity extends Activity {
             uris.add(data.getData());
         }
         if (uris.isEmpty()) {
-            progress.setText("没有选择游戏数据文件");
+            progress.setText(t.noFilesSelected);
             return;
         }
         importGameData(uris);
@@ -285,7 +307,7 @@ public class LauncherActivity extends Activity {
         importing = true;
         play.setEnabled(false);
         importData.setEnabled(false);
-        progress.setText("正在识别所选游戏数据…");
+        progress.setText(t.identifying);
         final Context app = getApplicationContext();
         final File dir = dataDir();
         new Thread(() -> {
@@ -298,12 +320,14 @@ public class LauncherActivity extends Activity {
                     for (GameDataInstaller.Source old : sources) if (old.name.equals(source.name)) duplicate = true;
                     if (!duplicate) sources.add(source);
                 }
-                if (sources.isEmpty()) throw new IOException("请选择 th15.dat 和/或 thbgm.dat");
+                if (sources.isEmpty()) throw new IOException(t.invalidSelection);
                 final List<String> imported = new ArrayList<>();
                 for (final GameDataInstaller.Source source : sources) {
-                    runOnUiThread(() -> progress.setText("正在导入 " + source.name + "…"));
+                    runOnUiThread(() -> progress.setText(
+                            String.format(Locale.ROOT, t.importingName, source.name)));
                     GameDataInstaller.importOne(app, dir, source, (name, percent) ->
-                            runOnUiThread(() -> progress.setText("正在导入 " + name + "：" + percent + "%")));
+                            runOnUiThread(() -> progress.setText(
+                                    String.format(Locale.ROOT, t.importingPercent, name, percent))));
                     imported.add(source.name);
                 }
                 runOnUiThread(() -> {
@@ -311,17 +335,18 @@ public class LauncherActivity extends Activity {
                     refresh();
                     StringBuilder names = new StringBuilder();
                     for (String name : imported) {
-                        if (names.length() > 0) names.append("、");
+                        if (names.length() > 0) names.append(", ");
                         names.append(name);
                     }
-                    progress.setText("已导入：" + names);
+                    progress.setText(t.importedLabel + names);
                 });
             } catch (final Exception e) {
                 runOnUiThread(() -> {
                     importing = false;
                     refresh();
                     String reason = e.getMessage();
-                    progress.setText("导入失败：" + (reason == null || reason.isEmpty() ? e.getClass().getSimpleName() : reason));
+                    progress.setText(t.importFailedPrefix
+                            + (reason == null || reason.isEmpty() ? e.getClass().getSimpleName() : reason));
                 });
             }
         }, "th15-import-data").start();
@@ -335,7 +360,7 @@ public class LauncherActivity extends Activity {
             return;
         }
         play.setEnabled(false);
-        progress.setText("正在释放内置美化包…");
+        progress.setText(t.preparingBeautify);
         new Thread(() -> {
             try {
                 BeautificationInstaller.installIfNeeded(getApplicationContext(), dataDir());
@@ -345,102 +370,93 @@ public class LauncherActivity extends Activity {
                 });
             } catch (final IOException e) {
                 runOnUiThread(() -> {
-                    progress.setText("美化包准备失败：" + e.getMessage());
+                    progress.setText(t.beautifyFailedPrefix + e.getMessage());
                     play.setEnabled(true);
                 });
             }
         }, "th15-beautify").start();
     }
 
-    /** TH095-style language bar: globe hint + plain native language names. */
+    // ---------------------------------------------------------- launcher language
+
+    private void showUiLanguageDialog() {
+        final String pref = LaunchSettings.uiLanguagePreference(this);
+        int checked = 0;
+        for (int i = 0; i < UI_LANG_IDS.length; i++) {
+            if (UI_LANG_IDS[i].equals(pref)) checked = i;
+        }
+        String[] entries = new String[UI_LANG_IDS.length];
+        entries[0] = t.uiLanguageAuto;
+        for (int i = 0; i < UI_LANG_NAMES.length; i++) entries[i + 1] = UI_LANG_NAMES[i];
+        new AlertDialog.Builder(this)
+                .setTitle(LANGUAGE_ENTRY)
+                .setSingleChoiceItems(entries, checked, (dialog, which) -> {
+                    if (which < 0 || which >= UI_LANG_IDS.length) return;
+                    LaunchSettings.setUiLanguagePreference(this, UI_LANG_IDS[which]);
+                    dialog.dismiss();
+                    recreate();
+                })
+                .setNegativeButton(t.cancel, null)
+                .show();
+    }
+
+    // ---------------------------------------------------------- in-game language
+
+    /** Only languages whose diff pack is actually available in this APK. */
     private List<String> availableLanguageIds() {
         List<String> ids = new ArrayList<>();
         ids.add(LaunchSettings.LANG_JA);
-        if (LaunchSettings.isGameLanguageAvailable(LaunchSettings.LANG_ZH)) ids.add(LaunchSettings.LANG_ZH);
         if (LaunchSettings.isGameLanguageAvailable(LaunchSettings.LANG_EN)) ids.add(LaunchSettings.LANG_EN);
+        if (LaunchSettings.isGameLanguageAvailable(LaunchSettings.LANG_ZH)) ids.add(LaunchSettings.LANG_ZH);
         return ids;
     }
 
-    private String languageName(String id) {
-        if (LaunchSettings.LANG_ZH.equals(id)) return "简体中文";
-        if (LaunchSettings.LANG_EN.equals(id)) return "English";
-        return "日本語";
+    /** Native game language order: 0 Japanese, 1 English, 2 Simplified Chinese. */
+    private static int languageTextIndex(String id) {
+        if (LaunchSettings.LANG_EN.equals(id)) return 1;
+        if (LaunchSettings.LANG_ZH.equals(id)) return 2;
+        return 0;
     }
 
-    private View buildLanguageBar() {
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(0xFF151D30);
-        background.setCornerRadius(dp(12));
-        background.setStroke(dp(1), 0xFF273552);
-        bar.setBackground(background);
-        bar.setPadding(dp(12), dp(4), dp(12), 0);
+    private int gameLanguageIndex() {
+        return languageTextIndex(LaunchSettings.gameLanguage(this));
+    }
 
-        TextView hint = text(15f, 0xFFEEEEEE);
-        hint.setText("🌐 语言");
-        hint.setPadding(0, 0, dp(8), 0);
-        bar.addView(hint);
-
+    private void showGameLanguageDialog() {
         final List<String> ids = availableLanguageIds();
-        String[] labels = new String[ids.size()];
-        for (int i = 0; i < labels.length; i++) labels[i] = languageName(ids.get(i));
-        languageSpinner = new Spinner(this);
-        ArrayAdapter<String> adapter = new ArrayAdapter<String>(this,
-                android.R.layout.simple_spinner_item, labels) {
-            @Override public View getView(int position, View convertView, ViewGroup parent) {
-                TextView view = (TextView) super.getView(position, convertView, parent);
-                view.setTextColor(0xFFEEEEEE);
-                view.setTextSize(14f);
-                return view;
-            }
-            @Override public View getDropDownView(int position, View convertView, ViewGroup parent) {
-                TextView view = (TextView) super.getDropDownView(position, convertView, parent);
-                view.setTextColor(0xFFEEEEEE);
-                view.setTextSize(14f);
-                view.setPadding(dp(16), dp(10), dp(16), dp(10));
-                return view;
-            }
-        };
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        languageSpinner.setAdapter(adapter);
-        languageSpinner.setPadding(0, 0, 0, 0);
-        languageInitializing = true;
-        languageSpinner.setSelection(Math.max(0, ids.indexOf(LaunchSettings.gameLanguage(this))));
-        languageInitializing = false;
-        languageSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (languageInitializing) return;
-                LaunchSettings.setGameLanguage(LauncherActivity.this, ids.get(position));
-            }
-            @Override public void onNothingSelected(AdapterView<?> parent) {}
-        });
-        bar.addView(languageSpinner, new LinearLayout.LayoutParams(0, dp(48), 1f));
-        return bar;
+        String[] entries = new String[ids.size()];
+        for (int i = 0; i < entries.length; i++) {
+            entries[i] = t.inGameOptions[languageTextIndex(ids.get(i))];
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(t.inGameTitle)
+                .setSingleChoiceItems(entries, Math.max(0, ids.indexOf(LaunchSettings.gameLanguage(this))),
+                        (dialog, which) -> {
+                            if (which < 0 || which >= ids.size()) return;
+                            LaunchSettings.setGameLanguage(this, ids.get(which));
+                            dialog.dismiss();
+                            refresh();
+                        })
+                .setNegativeButton(t.cancel, null)
+                .show();
     }
 
-    private void syncLanguageSpinner() {
-        if (languageSpinner == null) return;
-        List<String> ids = availableLanguageIds();
-        int index = Math.max(0, ids.indexOf(LaunchSettings.gameLanguage(this)));
-        boolean previous = languageInitializing;
-        languageInitializing = true;
-        languageSpinner.setSelection(index, false);
-        languageInitializing = previous;
-    }
-
-    // Same wording and behaviour as the TH10 launcher.
+    // Same behaviour as the TH10 launcher, with all wording from UiText.
     private String labelForHandedness() {
         boolean left = LaunchSettings.isLeftHanded(this);
-        String side = left ? "左手" : "右手";
-        String esc = left ? "右手" : "左手";
-        return String.format("触屏惯用手：%s（Esc %s / Bomb %s）", side, esc, side);
+        String side = left ? t.handedLeft : t.handedRight;
+        String esc = left ? t.handedRight : t.handedLeft;
+        return String.format(Locale.ROOT, t.handedCard, side, esc, side);
     }
 
     private String labelForCheatMove() {
-        return "作弊移动：" + (LaunchSettings.isCheatMove(this)
-                ? "开启（自机不限速）" : "关闭（原版速度）");
+        return String.format(Locale.ROOT, t.cheatCard,
+                LaunchSettings.isCheatMove(this) ? t.cheatOn : t.cheatOff);
+    }
+
+    private String labelForPowerSaver() {
+        return String.format(Locale.ROOT, t.powerCard,
+                LaunchSettings.isPowerSaverEnabled(this) ? t.powerOn : t.powerOff);
     }
 
     /**
@@ -455,17 +471,17 @@ public class LauncherActivity extends Activity {
             return;
         }
         play.setEnabled(false);
-        progress.setText("正在准备内置语言差异包…");
+        progress.setText(t.preparingLanguage);
         new Thread(() -> {
             try {
                 PatchInstaller.installIfNeeded(getApplicationContext(), dataDir(), selected);
                 runOnUiThread(() -> {
-                    progress.setText("语言差异包已就绪");
+                    progress.setText(t.languageReady);
                     startGame();
                 });
             } catch (final IOException e) {
                 runOnUiThread(() -> {
-                    progress.setText("语言差异包准备失败：" + e.getMessage());
+                    progress.setText(t.languageFailedPrefix + e.getMessage());
                     play.setEnabled(true);
                 });
             }
@@ -516,18 +532,18 @@ public class LauncherActivity extends Activity {
 
     private void extractThenPlay(final List<String> todo) {
         play.setEnabled(false);
-        progress.setText("正在释放内置数据…");
+        progress.setText(t.unpackingBundled);
         new Thread(() -> {
             try {
                 for (String name : todo) unpack(name);
                 runOnUiThread(() -> {
-                    progress.setText("内置数据已释放");
+                    progress.setText(t.bundledReady);
                     refresh();
                     prepareBeautificationAndPlay();
                 });
             } catch (final IOException e) {
                 runOnUiThread(() -> {
-                    progress.setText("释放失败：" + e.getMessage());
+                    progress.setText(t.unpackFailedPrefix + e.getMessage());
                     play.setEnabled(true);
                 });
             }
@@ -536,7 +552,8 @@ public class LauncherActivity extends Activity {
 
     private void unpack(final String name) throws IOException {
         File dir = dataDir();
-        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("无法创建 " + dir);
+        if (!dir.isDirectory() && !dir.mkdirs())
+            throw new IOException(String.format(Locale.ROOT, t.cannotCreateFormat, dir));
         File out = new File(dir, name);
         File tmp = new File(dir, name + ".part");
         final long total = bundledLength(name);
@@ -550,7 +567,8 @@ public class LauncherActivity extends Activity {
                 done += read;
                 if (total > 0 && done % (16L << 20) < (1L << 20)) {
                     final int percent = (int) (done * 100 / total);
-                    runOnUiThread(() -> progress.setText("释放 " + name + "：" + percent + "%"));
+                    runOnUiThread(() -> progress.setText(
+                            String.format(Locale.ROOT, t.unpackProgress, name, percent)));
                 }
             }
             os.getFD().sync();
@@ -560,11 +578,11 @@ public class LauncherActivity extends Activity {
         if (!tmp.renameTo(out)) {
             if (out.exists() && !out.delete()) {
                 tmp.delete();
-                throw new IOException("无法替换 " + name);
+                throw new IOException(String.format(Locale.ROOT, t.cannotReplaceFormat, name));
             }
             if (!tmp.renameTo(out)) {
                 tmp.delete();
-                throw new IOException("无法重命名 " + name);
+                throw new IOException(String.format(Locale.ROOT, t.cannotRenameFormat, name));
             }
         }
     }

@@ -36,6 +36,7 @@ public class GameActivity extends SDLActivity {
     private static native void nativeSetLanguage(int language);
     private static native void nativeSetHandedness(int leftHanded);
     private static native void nativeSetCheatMove(boolean on);
+    private static native void nativeSetPowerSaver(boolean on);
 
     private static void tapEsc() {
         try {
@@ -65,6 +66,14 @@ public class GameActivity extends SDLActivity {
         }
     }
 
+    /** Live-switchable: unlike language/beautification this needs no restart. */
+    private void pushPowerSaver() {
+        try {
+            nativeSetPowerSaver(LaunchSettings.isPowerSaverEnabled(this));
+        } catch (Throwable ignored) {
+        }
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -74,6 +83,7 @@ public class GameActivity extends SDLActivity {
         pushBeautification();
         pushHandedness();
         pushCheatMove();
+        pushPowerSaver();
         appliedLanguage = LaunchSettings.gameLanguageIndex(this);
         try {
             nativeSetLanguage(appliedLanguage);
@@ -103,6 +113,7 @@ public class GameActivity extends SDLActivity {
         pushBeautification();
         pushHandedness();
         pushCheatMove();
+        pushPowerSaver();
         placeOverlay();
         requestDisplayRefreshRate();
     }

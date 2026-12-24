@@ -154,8 +154,13 @@ bool ApplicationState::apply_destination(){
  if(next==2||next==4||next==14){if(!save_settings())return false;return begin_title(next==2?4:next==14?3:progress.replay&&!(selection_player.mode_flags&0x40)?2:1);}
  if(next==3){exiting=true;return save_settings();}return fail("Unrecognized application destination: "+std::to_string(next));
 }
-bool ApplicationState::step(u32 held,u32 pressed,u32 repeated,float fps,bool lost_focus){
+bool ApplicationState::step(u32 held,u32 pressed,u32 repeated,float fps,bool lost_focus,bool draw){
  if(!initialized||exiting||!failure.empty())return false;
+ // Optional low-power presentation (Android only): simulation and audio run
+ // at the original 60 Hz, while this tick may skip the purely visual draw.
+ // Stage changes need the current picture for their retained background, so
+ // never skip a tick when a run transition is already pending.
+ drew_last=false;
  PROFILE_BEGIN;
  manual_pressed=pressed;manual_repeated=repeated;
  if(pending_page>=0){pending_page=-1;if(title){if(!title->manual_page_ready())return fail(title->error);}else if(pause_manual){if(!pause_manual->page_loaded())return fail(pause_manual->error);}}
@@ -170,7 +175,10 @@ bool ApplicationState::step(u32 held,u32 pressed,u32 repeated,float fps,bool los
  PROFILE_AT(0);
  audio_device.update();if(!audio_device.error.empty())return fail(audio_device.error);
  PROFILE_AT(1);
- if(!display->draw())return fail(display->error);
+ if(draw||(flow&&flow->pending())){
+  if(!display->draw())return fail(display->error);
+  drew_last=true;
+ }
  PROFILE_AT(2);
  if(scene()){
   auto& battle=scene()->battle;auto& clock=battle.spell_card.clock;
