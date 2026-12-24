@@ -43,3 +43,4 @@
 | D-039 | English musiccmt.txt 必须保留条目标记与非空占位 | v1.0.4-v1.0.6已实测 | 去掉@导致空目录；空行被读取器折叠导致固定8行错位。保留@bgm行、空行U+3000，生成器内置回读模拟 |
 | D-040 | 额外排除 title_item00.png（第13张，非同12） | v1.0.6已真机验证 | thcrap英文PNG靠运行时文字替换，按钮区透明；覆盖导致可点但不可见。回退原版图；其本身含英文菜单。beauty ON/OFF菜单均可见 |
 | D-041 | v1.0.6/10006为本地手机测试版 | 只安装公开包到OnePlus，未发布 | 用户明确授权此次public上手机；English+美化ON恢复，尚未推远端/Release/Issue |
+| D-042 | English未解锁音乐警告采用thcrap已有英文 | v1.0.7/10007已真机验证 | 原生TitleMusicRoom硬编码8行警告；用stringdefs.js th10 Music Room spoiler1..5五句，去<c$>标记并按原版全角缩进。生成器读取校验并记录；Music Room No.4警告五句英文截图 |

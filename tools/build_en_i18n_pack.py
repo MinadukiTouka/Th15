@@ -352,6 +352,19 @@ def main() -> int:
     entries["data/musiccmt.txt"] = music
     for name in ("musiccmt.js", "themes.js", "spells.js", "files.js"):
         sources[f"th15/{name}"] = sha((args.thcrap_dir / name).read_bytes())
+    strings_source = (args.thcrap_dir / "stringdefs.js").read_bytes()
+    strings = json.loads(strings_source.decode("utf-8-sig"))
+    music_warning = [for_engine(strings[f"th10 Music Room spoiler {i}"]) for i in range(1, 6)]
+    expected_warnings = [
+        "** Selected song has not yet been played in-game **",
+        "Song comments may contain spoilers.",
+        "Do you still wish to play this song?",
+        "If you would like to play, please press the button again.",
+        "If you do not want to play, please move the cursor.",
+    ]
+    if music_warning != expected_warnings:
+        raise SystemExit("thcrap Music Room warning strings changed; update native english_music_warning")
+    sources["th15/stringdefs.js"] = sha(strings_source)
 
     png_names = sorted(p.relative_to(args.png_dir).as_posix() for p in args.png_dir.rglob("*.png"))
     excluded_alt = []
@@ -418,6 +431,8 @@ def main() -> int:
         "replacedGroups": sum(x["replacedGroups"] for x in msgs.values()),
         "rubyOmitted": sum(x["rubyOmitted"] for x in msgs.values()),
         "musicEntries": count,
+        "musicWarningSource": "thcrap lang_en stringdefs.js: th10 Music Room spoiler 1..5",
+        "musicWarningEnglish": music_warning,
         "spellNames": spell_count,
         "pngIncluded": len(included_png),
         "pngExcludedIncompatible": sorted(set(excluded) & INCOMPATIBLE_PNG),

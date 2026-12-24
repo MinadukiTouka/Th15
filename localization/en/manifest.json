@@ -12,6 +12,14 @@
   "replacedGroups": 1355,
   "rubyOmitted": 16,
   "musicEntries": 17,
+  "musicWarningSource": "thcrap lang_en stringdefs.js: th10 Music Room spoiler 1..5",
+  "musicWarningEnglish": [
+    "** Selected song has not yet been played in-game **",
+    "Song comments may contain spoilers.",
+    "Do you still wish to play this song?",
+    "If you would like to play, please press the button again.",
+    "If you do not want to play, please move the cursor."
+  ],
   "spellNames": 60,
   "pngIncluded": 55,
   "pngExcludedIncompatible": [
@@ -107,6 +115,7 @@
     "th15/st07b.msg.jdiff": "d91534a1e4509f08d61e5837782dec6cdc52ff363b5f4a2f7d350cb797229b3a",
     "th15/st07c.msg.jdiff": "65455648eb873f0c01ff1119b968f619dd6e432bb0abb76f44ffa3b24e423e34",
     "th15/st07d.msg.jdiff": "6f3c762f0235deb9d22e667e060401a0aa4cf44cf1f322b07a946e30a97ca800",
+    "th15/stringdefs.js": "09024d9b83a1c2c10d5eedf63a8b656f1d67641f051b4da5ff562da76c2196d1",
     "th15/themes.js": "2a9bd5622e2af4d90b288e53a65ed2529831ff94a8cf62adbecbd5eccc6791ed",
     "th15/title/modeselect.png": "0c2f9f8171902e4619220503662d8cdb4f61c9bc681b636aadc19e69e2f1ec12",
     "th15/title/modeselect2.png": "616abe243fd25a164c283bc4b7cd3dd604aebe9e0cd5c1725de2a050973f157e",

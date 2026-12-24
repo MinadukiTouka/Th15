@@ -42,11 +42,25 @@ bool TitleMusicRoom::position_entries(){
 }
 namespace {
 const std::array<std::string,8> music_warning={std::string("\x81\x40"),std::string("\x81\x40\x81\x40\x81\x96\x81\x96\x91\x49\x91\xf0\x82\xb5\x82\xbd\x8b\xc8\x82\xcd\x82\xdc\x82\xbe\x83\x51\x81\x5b\x83\x80\x92\x86\x82\xc5\x8d\xc4\x90\xb6\x82\xb3\x82\xea\x82\xc4\x82\xa2\x82\xdc\x82\xb9\x82\xf1\x81\x96\x81\x96"),std::string("\x20"),std::string("\x81\x40\x81\x40\x81\x40\x81\x40\x8b\xc8\x82\xcc\x83\x52\x83\x81\x83\x93\x83\x67\x82\xaa\x83\x6c\x83\x5e\x83\x6f\x83\x8c\x82\xc9\x82\xc8\x82\xe9\x8b\xb0\x82\xea\x82\xaa\x82\xa0\x82\xe8\x82\xdc\x82\xb7\x81\x42"),std::string("\x81\x40\x81\x40\x81\x40\x81\x40\x81\x40\x81\x40\x81\x40\x81\x40\x81\x40\x82\xbb\x82\xea\x82\xc5\x82\xe0\x8d\xc4\x90\xb6\x82\xb5\x82\xdc\x82\xb7\x82\xa9\x81\x48"),std::string("\x81\x40"),std::string("\x81\x40\x81\x40\x81\x40\x8d\xc4\x90\xb6\x82\xb5\x82\xbd\x82\xa2\x95\xfb\x82\xcd\x81\x41\x82\xe0\x82\xa4\x88\xea\x93\x78\x8c\x88\x92\xe8\x83\x7b\x83\x5e\x83\x93\x82\xf0\x89\x9f\x82\xb5\x82\xc4\x82\xad\x82\xbe\x82\xb3\x82\xa2\x81\x42"),std::string("\x81\x40\x81\x40\x81\x40\x8d\xc4\x90\xb6\x82\xb5\x82\xbd\x82\xad\x82\xc8\x82\xa2\x95\xfb\x82\xcd\x81\x41\x83\x4a\x81\x5b\x83\x5c\x83\x8b\x82\xf0\x88\xda\x93\xae\x82\xb5\x82\xc4\x82\xad\x82\xbe\x82\xb3\x82\xa2\x81\x42")};
+// thcrap lang_en stringdefs.js: "th10 Music Room spoiler 1".."5".
+// Its <c$...$> centering markup is replaced by the same full-width leading
+// spaces as the Japanese original because this renderer has no layout tags.
+const std::array<std::string,8> english_music_warning={
+    std::string("\x81\x40"),
+    std::string("\x81\x40\x81\x40")+"** Selected song has not yet been played in-game **",
+    std::string("\x20"),
+    std::string("\x81\x40\x81\x40\x81\x40\x81\x40")+"Song comments may contain spoilers.",
+    std::string("\x81\x40\x81\x40\x81\x40\x81\x40\x81\x40\x81\x40\x81\x40\x81\x40\x81\x40")+"Do you still wish to play this song?",
+    std::string("\x81\x40"),
+    std::string("\x81\x40\x81\x40\x81\x40")+"If you would like to play, please press the button again.",
+    std::string("\x81\x40\x81\x40\x81\x40")+"If you do not want to play, please move the cursor."
+};
 }
 bool TitleMusicRoom::paint_comment(){
  if(state.age.current%2||comment_line>=8)return true;if(comment_track<0||comment_track>=i32(catalog.count())){error="Music comment selection out of range";return false;}
  const bool locked=!unlocked[comment_track]&&warning;
- if(!text(state.handles[240+comment_line],locked?music_warning[comment_line]:catalog.entry(comment_track)->comments[comment_line],locked?0x8080ff:0xffffff)||!interrupt(state.handles[240+comment_line],2))return false;comment_line++;return true;
+ const auto& warning_lines=host::current_language()==host::GameLanguage::English?english_music_warning:music_warning;
+ if(!text(state.handles[240+comment_line],locked?warning_lines[comment_line]:catalog.entry(comment_track)->comments[comment_line],locked?0x8080ff:0xffffff)||!interrupt(state.handles[240+comment_line],2))return false;comment_line++;return true;
 }
 bool TitleMusicRoom::cancel(){
  for(i32 i=0;i<i32(catalog.count());i++)if(!interrupt(state.handles[220+i],1))return false;

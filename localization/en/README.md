@@ -1,4 +1,4 @@
-# English 试验差异包（v1.0.6）
+# English 试验差异包（v1.0.7）
 
 来源：[Touhou Patch Center](https://www.thpatch.net/) 的 thcrap `lang_en` 英语语言包，
 通过官方补丁服务器 `https://srv.thpatch.net/lang_en/` 读取（2026-12-23 快照）。
@@ -44,6 +44,10 @@ thcrap 文本/脚本表与 PNG；清单 `manifest.json` 列出每项路径、长
 - 英文音乐评论文件必须以 `@bgm/th15_XX` 行开头（此前转换遗漏 `@` 造成启动时
   `Empty music comment catalog`）；空评论行用全角空格填充，因为原生读取器会把连续换行合并，
   导致固定 8 行记录错位报 `Invalid music comment line`。生成器现在内置这两项回读检查。
+- 未解锁曲目的警告文字是原生 `TitleMusicRoom.cpp` 硬编码，不在 `musiccmt.txt`。
+  English 模式现使用 thcrap `lang_en/stringdefs.js` 已有的五句
+  `th10 Music Room spoiler 1..5` 英文译文；原生成器读取并校验这五句，写入 manifest 的
+  `musicWarningEnglish`，原生使用去掉 `<c$...$>` 标记后的文字和原版的全角缩进。
 - 已在 OnePlus Ace 3 真机用公开包验证 English 可进入、标题菜单可见、English+授权美化
   可同时启动；不表示完整通关、所有英文文字排版都已验证。
 

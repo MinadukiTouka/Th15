@@ -1,5 +1,11 @@
 # TH15 Android 移植计划
 
+## v1.0.7 English 未解锁音乐警告（2026-12-24，本地公开包真机已验证）
+
+- [x] 核实 thcrap `lang_en/stringdefs.js` 已有 `th10 Music Room spoiler 1..5`，采用官方五句。
+- [x] English 模式改用英文8行数组（保留全角缩进），其他语言不变；生成器读回校验并写 manifest。
+- [x] 公开包v1.0.7安装到OnePlus，English+美化ON的Music Room No.4警告全部英文、60fps；未发布。
+
 ## v1.0.6 English 真机修复（2026-12-24，本地公开包已上手机，未发布）
 
 - [x] 补回 musiccmt.txt 的 `@bgm/` 条目标记，避免 Empty music comment catalog。
