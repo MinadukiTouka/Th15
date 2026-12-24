@@ -56,3 +56,4 @@
 | D-052 | 运行时性能不接受降帧充当优化 | 已定 | 回滚后从v1.0.10日志已知60fps/deferred队列生效/sub_uploads0；禁止用降帧/停后台冒充优化 |
 | D-053 | draw_batch改走普通合并路径 | v1.1.0源码候选，未构建验证 | 原来是先flush再issue必然单独draw；改为复制进普通triangle batching，同state才合并，不改顺序/画面。待A/B gl_draws等 |
 | D-054 | commit只清黑边不清将被覆盖的画面 | v1.1.0源码候选，未构建验证 | 高分辨率窗口每帧清全屏再blit覆盖中间；改为scissor只清pillarbox/letterbox。黑边仍每帧清，多缓冲安全；待测 |
+| D-055 | 舞台可见性矩阵计算代数提升 | v1.1.0源码候选，未构建验证 | 每实例world仅平移且view/proj/screen同轮固定：预计算VPS，world*base只需替换平移行；3次4x4乘法变12乘加。FP结合顺序改变非逐位同，边界culling可能ULP差；保留旧签名，待测 |
