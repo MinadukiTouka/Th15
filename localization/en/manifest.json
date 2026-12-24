@@ -5,15 +5,15 @@
   "baseVersion": "1.00b",
   "source": "Touhou Patch Center thcrap lang_en",
   "sourceLicense": "CC-BY-SA-4.0 (translations); thcrap software is Unlicense",
-  "packSha256": "a79b3ba51d5cf82eaab2a70ce2d7d8f8acfcdd6ddeac65ce940ed3baa22b5dec",
-  "packBytes": 12555018,
-  "entryCount": 94,
+  "packSha256": "7f34092e2b4af4706c8df45afca79b8b2e21831e2fb487230e206924c1379602",
+  "packBytes": 12485992,
+  "entryCount": 93,
   "messageFiles": 36,
   "replacedGroups": 1355,
   "rubyOmitted": 16,
   "musicEntries": 17,
   "spellNames": 60,
-  "pngIncluded": 56,
+  "pngIncluded": 55,
   "pngExcludedIncompatible": [
     "ascii/loading.png",
     "ascii/pause_title.png",
@@ -27,6 +27,9 @@
     "front/logo/st06logo.png",
     "front/logo/st07logo.png",
     "title/title_logo.png"
+  ],
+  "pngExcludedIncomplete": [
+    "title/title_item00.png"
   ],
   "pngExcludedOldVersionName": [
     "help_08.v1.00a.png",
@@ -127,7 +130,6 @@
     "th15/title/selecttitle/sl_replay.png": "e66fbfdee45b12e666160880c2f16628af334f8d7b9b90578d5203d0bf85ae51",
     "th15/title/selecttitle/sl_savereplay.png": "6d5448f0f358f3a44341d0bc5a3af8cb5d9ff345fa5a47e97f7479d223b96646",
     "th15/title/selecttitle/sl_stage.png": "36bd2540e97904e59c428c66dce1ed54debe9638fa2b0c2fc39b888abaf73a12",
-    "th15/title/title_item00.png": "316f0f99d3d054a1059f13a711c52a5ae3d998ca81dae530a9899bdb58376910",
     "th15/title/title_ver_tr.png": "c6aa84b8982641436cd530d316e4f6e31358f5b7a76f201fe4fcb08e717d5d50"
   },
   "entries": [
@@ -338,8 +340,8 @@
     },
     {
       "path": "data/musiccmt.txt",
-      "bytes": 4925,
-      "sha256": "436483f7aaeb3903f0e6ce07522c3cb621ed529d374555005b3737d1580c5826"
+      "bytes": 5038,
+      "sha256": "8dc61426534fb5936425704c280d5f7fae9ff409c4a5665b162ea54c027e5798"
     },
     {
       "path": "data/st01a.msg",
@@ -590,11 +592,6 @@
       "path": "data/title/selecttitle/sl_stage.png",
       "bytes": 21946,
       "sha256": "36bd2540e97904e59c428c66dce1ed54debe9638fa2b0c2fc39b888abaf73a12"
-    },
-    {
-      "path": "data/title/title_item00.png",
-      "bytes": 74208,
-      "sha256": "316f0f99d3d054a1059f13a711c52a5ae3d998ca81dae530a9899bdb58376910"
     },
     {
       "path": "data/title/title_ver_tr.png",

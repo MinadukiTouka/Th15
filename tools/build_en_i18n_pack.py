@@ -8,9 +8,9 @@ Source inputs (kept outside git because they are third-party data):
 
 The output contains only English text replacements and PNG overlays that fit
 the existing native overlay format. No original th15.dat or Japanese text is
-embedded in the pack. Ruby pseudo-lines are omitted in this trial, and the
-twelve PNGs whose dimensions/atlas layout the current loader rejects are
-excluded explicitly.
+embedded in the pack. Ruby pseudo-lines are omitted in this trial, twelve PNGs
+whose dimensions/atlas layout the loader rejects are excluded, and the
+incomplete title_item00.png is excluded separately to keep the main menu usable.
 """
 from __future__ import annotations
 
@@ -44,6 +44,13 @@ INCOMPATIBLE_PNG = {
     "front/logo/st07logo.png",
     "title/title_logo.png",               # 1264x812 vs original 600x730
 }
+
+# Not a geometry problem: thcrap's English title_item00.png deliberately
+# leaves the main-menu glyph atlas (Game Start / Extra Start / ... / Quit)
+# transparent because its Windows runtime substitutes those labels elsewhere.
+# Applying this PNG to this renderer erases the clickable-but-invisible main
+# menu, so keep the original image until those labels are properly converted.
+SEMANTICALLY_INCOMPLETE_PNG = {"title/title_item00.png"}
 
 
 def sha(data: bytes) -> str:
@@ -232,17 +239,52 @@ def build_music(thcrap_dir: Path, jp_dir: Path) -> tuple[bytes, int]:
         replacement = comments.get(str(number))
         if not replacement or replacement[0] != "@":
             raise ValueError(f"missing thcrap music comments for track {number}")
-        lines = [file, f"No. {number}  {for_engine(title)}"]
-        body = [for_engine(line) for line in replacement[1:]]
+        # MusicComments::open() looks for a literal '@' at the start of every
+        # entry's path line, then reads the rest of that line as the file.
+        # Keep the marker; omitting it makes the catalog empty at startup.
+        lines = ["@" + file, f"No. {number}  {for_engine(title)}"]
+        # The native line reader skips all consecutive CR/LF bytes after each
+        # line, so a truly empty line would collapse with its neighbours and
+        # the fixed eight-comment parser would desynchronize. Use the same
+        # full-width blank glyph as the Japanese file (it also preserves the
+        # indented blank-line look in the Music Room).
+        body = [for_engine(line) or "\u3000" for line in replacement[1:]]
         if len(body) > 8:
             raise ValueError(f"too many music comment lines for track {number}")
-        lines += body + [""] * (8 - len(body))
+        lines += body + ["\u3000"] * (8 - len(body))
         for line in lines:
             line.encode("cp932")
         out.extend(lines)
     if len(entries) != 17:
         raise ValueError(f"expected 17 music entries, got {len(entries)}")
-    return ("\n".join(out) + "\n").encode("cp932"), len(entries)
+    encoded = ("\n".join(out) + "\n").encode("cp932")
+    if encoded.count(b"@bgm/th15_") != 17 or not encoded.startswith(b"@bgm/th15_"):
+        raise ValueError("music catalog lost its '@' entry markers")
+    # Mirror MusicComments::open(): after each line all consecutive newline
+    # bytes are skipped. This catches both missing markers and adjacent empty
+    # lines (which would make the fixed eight-line records desynchronize).
+    at = 0
+    parsed = 0
+    while at < len(encoded):
+        if encoded[at] != 64:
+            while at < len(encoded) and encoded[at] not in (10, 13):
+                at += 1
+            while at < len(encoded) and encoded[at] in (10, 13):
+                at += 1
+            continue
+        at += 1
+        for maximum in (64, 256) + (256,) * 8:
+            start = at
+            while at < len(encoded) and encoded[at] not in (10, 13):
+                at += 1
+            if at == len(encoded) or at - start >= maximum:
+                raise ValueError("generated music catalog fails the native line reader")
+            while at < len(encoded) and encoded[at] in (10, 13):
+                at += 1
+        parsed += 1
+    if parsed != 17:
+        raise ValueError(f"native parser would read {parsed}/17 music entries")
+    return encoded, len(entries)
 
 
 def build_spellmap(thcrap_dir: Path) -> tuple[bytes, int]:
@@ -320,6 +362,8 @@ def main() -> int:
             excluded_alt.append(name)
         elif name in INCOMPATIBLE_PNG:
             excluded.append(name)
+        elif name in SEMANTICALLY_INCOMPLETE_PNG:
+            excluded.append(name)
         else:
             data = (args.png_dir / name).read_bytes()
             if not data.startswith(b"\x89PNG\r\n\x1a\n"):
@@ -327,10 +371,10 @@ def main() -> int:
             entries[f"data/{name}"] = data
             included_png.append(name)
             sources[f"th15/{name}"] = sha(data)
-    missing_exclusions = INCOMPATIBLE_PNG - set(excluded)
+    missing_exclusions = (INCOMPATIBLE_PNG | SEMANTICALLY_INCOMPLETE_PNG) - set(excluded)
     if missing_exclusions:
         raise SystemExit(f"missing expected excluded PNGs: {sorted(missing_exclusions)}")
-    if len(png_names) != 70 or len(included_png) != 56 or len(excluded) != 12 or len(excluded_alt) != 2:
+    if len(png_names) != 70 or len(included_png) != 55 or len(excluded) != 13 or len(excluded_alt) != 2:
         raise SystemExit(f"unexpected PNG counts: all={len(png_names)} included={len(included_png)} excluded={excluded}")
 
     notice = (
@@ -376,7 +420,8 @@ def main() -> int:
         "musicEntries": count,
         "spellNames": spell_count,
         "pngIncluded": len(included_png),
-        "pngExcludedIncompatible": sorted(excluded),
+        "pngExcludedIncompatible": sorted(set(excluded) & INCOMPATIBLE_PNG),
+        "pngExcludedIncomplete": sorted(set(excluded) & SEMANTICALLY_INCOMPLETE_PNG),
         "pngExcludedOldVersionName": sorted(excluded_alt),
         "sourcesSha256": dict(sorted(sources.items())),
         "entries": [{"path": name, "bytes": len(entries[name]), "sha256": sha(entries[name])}

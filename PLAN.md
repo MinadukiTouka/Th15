@@ -1,5 +1,12 @@
 # TH15 Android 移植计划
 
+## v1.0.6 English 真机修复（2026-12-24，本地公开包已上手机，未发布）
+
+- [x] 补回 musiccmt.txt 的 `@bgm/` 条目标记，避免 Empty music comment catalog。
+- [x] 空评论用全角空格，增加同类 C++ 的解析模拟，避免 Invalid music comment line。
+- [x] 排除 thcrap 语义不完整的 title_item00.png（不属于12张几何不兼容），回退原版英文主菜单图。
+- [x] v1.0.6公开包安装手机验证English beauty ON/OFF标题菜单可见、约60fps；未推送/未Release。
+
 ## v1.0.3 导入修复（2026-12-24，本地公开包已上手机手测，未发布）
 
 - [x] 修正 THBGM_SHA256 65位手抄错误为真实64位 SHA-256。

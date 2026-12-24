@@ -40,7 +40,7 @@ If any rights holder believes this project infringes their rights, please contac
 - 游戏核心：[Ritosa2333/th15](https://github.com/Ritosa2333/th15) 的 C++ 重写
 - 平台基线：[saekaze/th15-switch](https://github.com/saekaze/th15-switch)（Switch 原生移植）
 - Android 层：SDL2、OpenGL ES 3、Android 音频输出、Java 启动器、Gradle/NDK 打包
-- 当前版本：`1.0.3`（`versionCode 10003`），包名 `com.zun.th15`
+- 当前版本：`1.0.6`（`versionCode 10006`），包名 `com.zun.th15`
 - 官网 / 发布站：<https://minadukitouka.github.io/touka-touhou-droid/>
 - 发布包：[GitHub Releases](https://github.com/MinadukiTouka/Th15/releases)
 
@@ -60,7 +60,9 @@ If any rights holder believes this project infringes their rights, please contac
 - [x] 修复美化开启时中文差异贴图覆盖授权美化归档，导致右侧面板与加载图未显示美化的问题
 - [x] 修复 `thbgm.dat` 导入：期望 SHA-256 曾误写成 65 位，导致完全正确的原版文件也校验失败
 - [x] 修复公开包导入 `th15.dat` 后仍显示缺失：内置字体待释放不再阻止已找到的数据启动，首次开始游戏时再释放字体
-- [x] English 试验包：thcrap `lang_en` 的 36 个消息文件、60 个符卡名、17 曲标题/评论与 56 张兼容 PNG
+- [x] English 试验包：thcrap `lang_en` 的 36 个消息文件、60 个符卡名、17 曲标题/评论与 55 张兼容 PNG
+- [x] 修复 English 无法启动：音乐评论曾缺少 `@bgm/` 条目标记、空行被换行折叠导致解析失败；已真机进入英文标题
+- [x] 修复 English 主菜单按钮不可见：排除语义不完整的英文 `title_item00.png`，回退原版（本来就是英文按钮）图
 - [ ] 英文排版/富文本/ruby 完整适配：当前试验版仅纯文字与兼容图片，见 `localization/en/README.md`
 
 本项目已经通过测试，但任何软件都无法保证没有缺陷；实际使用中仍可能存在尚未探出的 bug，
@@ -107,10 +109,13 @@ If any rights holder believes this project infringes their rights, please contac
 - 数据源为 Touhou Patch Center 的 thcrap `lang_en`，不移植 thcrap 的 Windows DLL/注入层；
   用 `tools/build_en_i18n_pack.py` 转成现有差异包，语言下拉样式不变
 - 36 个故事/结局 MSG 共替换 1355 个对话组；60 个符卡名、17 曲音乐标题与评论为英文
-- 70 张源 PNG 中：12 张尺寸/图集不兼容排除，2 张 `v1.00a` 旧名不用于 1.00b，实际内置 56 张
+- 70 张源 PNG 中：12 张尺寸/图集不兼容、1 张语义不完整、2 张 `v1.00a` 旧名不用于 1.00b，实际内置 55 张
 - 16 行 ruby 注音省略（保留正文行）；319 行的 thcrap 富文本标记只保留可见文字，
   丢失颜色、斜体、粗体、居中/制表位等样式；少量非 CP932 标点改成 ASCII
 - 因 `title_logo`、阶段 logo、2 张头像及 2 张 ascii 图等 12 张不能覆盖，那些图仍是日文/原版
+- thcrap 的 `title_item00.png` 几何兼容但把主菜单按钮区域留空（其原版靠运行时文字替换补回）；
+  直接覆盖会得到“按钮能点但看不见”。本试验不覆盖该图，回退的日文原版图本身是英文按钮，
+  标题的 Game Start / Practice / Replay / Player Data 等已正常可见
 - 英文译文来自 Touhou Patch Center 贡献者，按 **CC BY-SA 4.0** 许可，
   署名、修改说明和许可全文见 `localization/en/README.md`；源码许可不覆盖译文和原版素材
 - 当前为试验包，尚未做英文模式真机验证；宽度、换行与菜单可能溢出
@@ -173,18 +178,18 @@ If any rights holder believes this project infringes their rights, please contac
 Set-ExecutionPolicy -Scope Process Bypass -Force
 . .\tools\env.ps1
 
-# 公开包：输出 dist\th15-1.0.3-android-apk.apk（没有额外后缀）
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.3
+# 公开包：输出 dist\th15-1.0.6-android-apk.apk（没有额外后缀）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.6
 ```
 
 公开包内置字体和项目已跟踪的汉化差异资源，不内置原版 `th15.dat` / `thbgm.dat`。
-第三方美化归档已获公开分发授权，在本地素材存在时会自动一并内置；`v1.0.3` 公开包已包含。
+第三方美化归档已获公开分发授权，在本地素材存在时会自动一并内置；`v1.0.6` 公开包已包含。
 
 仅作者自用的完整数据测试包使用 `-BundleData`，文件名带 `-full` 后缀：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -BundleData -VersionName 1.0.3
-# dist\th15-1.0.3-android-apk-full.apk
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -BundleData -VersionName 1.0.6
+# dist\th15-1.0.6-android-apk-full.apk
 ```
 
 `-full` 包内含原版基底、BGM 与字体，**仅限个人自用，不得上传或公开分发**。

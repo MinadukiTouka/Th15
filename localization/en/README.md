@@ -1,4 +1,4 @@
-# English 试验差异包（v1.0.2）
+# English 试验差异包（v1.0.6）
 
 来源：[Touhou Patch Center](https://www.thpatch.net/) 的 thcrap `lang_en` 英语语言包，
 通过官方补丁服务器 `https://srv.thpatch.net/lang_en/` 读取（2026-12-23 快照）。
@@ -11,7 +11,7 @@
 | `th15/*.msg.jdiff` 转成的 `data/*.msg` | 36 | 覆盖全部故事/结局消息文件，替换 1355 个对话组 |
 | 英文符卡名映射 | 60 | `tools/build_en_i18n_pack.py` 生成 `en_spellmap.inc` |
 | 英文音乐标题/评论 | 17 曲 | `data/musiccmt.txt`，标题来自 `lang_en/themes.js`，评论来自 `musiccmt.js` |
-| 兼容 PNG | 56 | 46 张嵌入纹理尺寸/横向切片兼容 + 9 张 help + 1 张独立版本图 |
+| 兼容 PNG | 55 | 45 张嵌入纹理尺寸/横向切片兼容 + 9 张 help + 1 张独立版本图 |
 | 许可/署名说明 | 1 | `NOTICE.txt`（随差异包分发，运行时忽略） |
 
 打包器：`tools/build_en_i18n_pack.py`。它是确定性的，输入为原版 1.00b MSG、已审核的
@@ -31,14 +31,21 @@ thcrap 文本/脚本表与 PNG；清单 `manifest.json` 列出每项路径、长
   `ascii/loading.png`、`ascii/pause_title.png`、`face/enemy7/face07n2.png`、
   `face/pl02/face_pl02hp.png`、`front/logo/st01logo.png`–`st07logo.png`、
   `title/title_logo.png`。
-- 70 张减这 12 张后是 58 张，其中另外 2 张 `help_08.v1.00a.png`、`help_09.v1.00a.png`
-  是旧版 `1.00a` 的备用名字，1.00b 不引用，因此实际打包 56 张。
+- 另排除 `title/title_item00.png`：几何兼容，但 thcrap 的英文图把主菜单按钮区域清空为透明，
+  因为它的 Windows 运行时另行替换那些文字；直接覆盖会出现“按钮可点击但看不见”。
+  本包不覆盖该图，回退的原版图本身就含英文 Game Start / Practice / Replay 等按钮。
+- 70 张减 12 张不兼容和 1 张语义不完整后是 57 张；其中 2 张 `help_08.v1.00a.png`、
+  `help_09.v1.00a.png` 是旧版 `1.00a` 的备用名字，1.00b 不引用，因此实际打包 **55 张**。
+  具体排除见 `manifest.json` 的 `pngExcludedIncompatible` / `pngExcludedIncomplete`。
 - 英文模式下 `title/title_logo.png` 尺寸不兼容而保留日文图；7 张阶段 logo、2 张头像、
   2 张 ascii 文字图同样保留日文/原版。其余英文 UI PNG 可见。
 - 美化 ON 时，英文兼容 PNG 的 `front/front00.png` 与 `loading/sig1280.png` 继续被保护，
   不覆盖作者美术；其他重合的英文图属于上面已排除的 12 张，所以当前没有新增冲突。
-- **尚未验证**：当前无在线 Android 设备，尚未实际进入英文模式截图/跑完整流程；
-  字体宽度、换行、气泡与菜单可能过长或裁切。此包只用于先看英文文字能否正常显示。
+- 英文音乐评论文件必须以 `@bgm/th15_XX` 行开头（此前转换遗漏 `@` 造成启动时
+  `Empty music comment catalog`）；空评论行用全角空格填充，因为原生读取器会把连续换行合并，
+  导致固定 8 行记录错位报 `Invalid music comment line`。生成器现在内置这两项回读检查。
+- 已在 OnePlus Ace 3 真机用公开包验证 English 可进入、标题菜单可见、English+授权美化
+  可同时启动；不表示完整通关、所有英文文字排版都已验证。
 
 ## 许可与署名
 
