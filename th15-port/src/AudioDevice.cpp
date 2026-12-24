@@ -17,7 +17,7 @@ struct AudioDevice::Impl final:MusicCommandOutput {
  AudioDevice& owner;explicit Impl(AudioDevice& o):owner(o),commands(layout,*this){}
  struct Voice {ma_decoder decoder{};host::PcmStream pcm;ma_sound sound{};bool decoded=false,streamed=false,attached=false;~Voice(){if(attached)ma_sound_uninit(&sound);if(decoded)ma_decoder_uninit(&decoder);if(streamed)ma_data_source_uninit(&pcm.base);}};
  ma_engine engine{};SDL_AudioDeviceID device=0;host::BgmFile bgm;std::vector<char> bgm_buffer;bool engine_ready=false,ready=false,suspended=false,refill=true,music_paused=false;
- std::array<std::unique_ptr<Voice>,77> sounds;std::array<std::vector<u8>,66> samples;std::vector<std::unique_ptr<Voice>> music_cache;MusicLayout layout;MusicCommands commands;i32 selected_track=0,track=-1,fade=0,fade_total=0;bool command_ready=true;mutable u32 stats[11]{};
+ std::array<std::unique_ptr<Voice>,77> sounds;std::array<std::vector<u8>,66> samples;std::vector<std::unique_ptr<Voice>> music_cache;MusicLayout layout;MusicCommands commands;i32 selected_track=0,track=-1,fade=0,fade_total=0;bool command_ready=true;
  ~Impl(){music_cache.clear();for(auto& voice:sounds)voice.reset();if(device)SDL_CloseAudioDevice(device);if(engine_ready)ma_engine_uninit(&engine);if(bgm.file)std::fclose(bgm.file);}
  u32 queued()const{return device?SDL_GetQueuedAudioSize(device)/8:0;}
  bool attach(Voice& v){if(ma_sound_init_from_data_source(&engine,v.streamed?static_cast<ma_data_source*>(&v.pcm):static_cast<ma_data_source*>(&v.decoder),MA_SOUND_FLAG_NO_SPATIALIZATION,nullptr,&v.sound)!=MA_SUCCESS)return false;v.attached=true;return true;}
@@ -80,7 +80,7 @@ bool AudioDevice::finish_music_requests(){auto& a=*impl;a.commands.music_mode=mu
 void AudioDevice::update(){auto& a=*impl;a.commands.music_mode=music_enabled?1:0;if(!a.commands.process()&&error.empty())error=a.commands.error;effects.process();if(a.fade&&!a.music_paused){if(--a.fade==0)if(auto* voice=a.current())ma_sound_stop(&voice->sound);}refresh_volume();}
 bool AudioDevice::mix(float* pcm,u32 frames){ma_uint64 read=0;if(!impl->ready||!pcm||ma_engine_read_pcm_frames(&impl->engine,pcm,frames,&read)!=MA_SUCCESS||read!=frames)return false;for(u32 n=0;n<frames*2;n++)pcm[n]=std::clamp(pcm[n],-1.f,1.f);return true;}
 void AudioDevice::pump(){
- auto& a=*impl;if(!a.ready||!a.device||a.suspended)return;i32 queued=i32(a.queued());if(!a.refill&&queued<4096)a.refill=true;if(!a.refill)return;if(queued>=6144){a.refill=false;return;}for(i32 n=0;n<6&&queued<6144;n++){float pcm[2048]{};if(!mix(pcm,1024)){a.stats[3]=1;return;}if(SDL_QueueAudio(a.device,pcm,sizeof pcm)!=0){a.stats[3]=2;return;}a.stats[1]++;a.stats[2]+=1024;queued+=1024;}if(queued>=6144)a.refill=false;
+ auto& a=*impl;if(!a.ready||!a.device||a.suspended)return;i32 queued=i32(a.queued());if(!a.refill&&queued<4096)a.refill=true;if(!a.refill)return;if(queued>=6144){a.refill=false;return;}for(i32 n=0;n<6&&queued<6144;n++){float pcm[2048]{};if(!mix(pcm,1024))return;if(SDL_QueueAudio(a.device,pcm,sizeof pcm)!=0)return;queued+=1024;}if(queued>=6144)a.refill=false;
 }
 void AudioDevice::suspend(bool value){auto& a=*impl;a.suspended=value;if(a.device)SDL_PauseAudioDevice(a.device,value?1:0);}
 bool AudioDevice::sound_available(u32 id)const{return id<impl->sounds.size()&&impl->sounds[id]!=nullptr;}
@@ -90,5 +90,4 @@ void AudioDevice::sound_position(u32 id,u32 frame){if(auto* voice=impl->voice(id
 void AudioDevice::sound_pan(u32 id,i32 value){if(auto* voice=impl->voice(id)){ma_sound_set_pan_mode(&voice->sound,ma_pan_mode_balance);ma_sound_set_pan(&voice->sound,value>=0?1.f-std::pow(10.f,-float(value)/2000.f):std::pow(10.f,float(value)/2000.f)-1.f);}}
 void AudioDevice::sound_volume(u32 id,i32 value){if(auto* voice=impl->voice(id))ma_sound_set_volume(&voice->sound,amplitude(value));}
 void AudioDevice::sound_play(u32 id,u32 flags){if(auto* voice=impl->voice(id)){ma_sound_set_looping(&voice->sound,(flags&1)?MA_TRUE:MA_FALSE);ma_sound_start(&voice->sound);}}
-const u32* AudioDevice::statistics()const{auto& a=*impl;a.stats[0]=a.ready;a.stats[4]=a.queued();a.stats[5]=u32(a.track);a.stats[6]=a.fade;a.stats[7]=a.current()?u32(std::round(ma_sound_get_volume(&a.current()->sound)*1000000.f)):0;a.stats[8]=a.music_paused;ma_uint64 cursor=0;if(a.current())ma_sound_get_cursor_in_pcm_frames(&a.current()->sound,&cursor);a.stats[9]=u32(cursor);a.stats[10]=a.layout.count();return a.stats;}
 }

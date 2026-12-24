@@ -15,7 +15,6 @@ using u32=uint32_t;using i32=int32_t;using u8=uint8_t;
 using namespace touhou::graphics;
 struct Surface {u32 handle=0,width=0,height=0;PixelFormat format=PixelFormat::Bgra8;u32 pitch=0;u8* data=nullptr;u32 size=0,version=0,renderScale=1;};
 struct Viewport {u32 x=0,y=0,width=640,height=480;float min=0,max=1;};
-struct Statistics {u32 calls=0,batches=0,uploadBytes=0,readBytes=0,frames=0,presentations=0,bufferReplacements=0,bufferSubUpdates=0,vertexUploadBytes=0,directBytes=0,copiedBytes=0,layoutSetups=0,textureBinds=0,framebufferBinds=0,programCompiles=0,genericBatches=0,resamples=0;u32 uniformCalls=0,drawCalls=0,bufferCalls=0,programSwitches=0,vaoSwitches=0,texParamCalls=0;};
 struct State {
     PipelineState pipeline{};
     std::array<std::array<float,16>,4> matrix{};
@@ -25,7 +24,7 @@ struct State {
 class Renderer : public StateCommands {
 public:
     using Resolve=Surface(*)(void*,u32);
-    Statistics stats{};State state{};bool defer=false;
+    State state{};bool defer=false;
     Renderer(int version,Resolve,void*);~Renderer();
     const char* title=nullptr; // Switch port: window title
     bool initialize();void flush();void discard();bool commit();
@@ -40,8 +39,6 @@ public:
     const char* error()const{return failure.c_str();}
     // Deferred draw queue (TH10 1.1.0 optimisation): all vertex/instance blobs
     // of a frame are collected in one arena and uploaded with one glBufferData.
-    // false replays every batch immediately, useful for A/B measurements.
-    void defer_draws(bool on){deferring=on;}
     // Switch port: 4:3 picture rectangle inside the drawable (pillarboxed),
     // updated on every present. Used to map touch input back to 640x480.
     struct Picture {int x=0,y=0,width=640,height=480,drawable_width=640,drawable_height=480;} picture{};
@@ -64,8 +61,8 @@ private:
     // One arena holds every vertex/instance blob of a frame. Commands keep
     // their State snapshot and replay in submission order, preserving layering.
     struct Command {State state;Topology primitive=Topology::Triangles;u32 vertexOffset=0,vertexBytes=0,vertexCount=0,instanceOffset=0,instanceBytes=0;bool instanced=false;};
-    std::vector<u8> arena;std::vector<Command> commands;bool deferring=true;
-    u32 batchCount=0,pending=0;std::string failure;
+    std::vector<u8> arena;std::vector<Command> commands;
+    u32 batchCount=0,pending=0,frameNumber=0;std::string failure;
     GPU& surface(u32);GPU& target(u32,u32);void issue(const State&,Topology,u32,const void*,u32,const void*,IndexType,const void*,u32);
     u32 append_arena(const void*,u32);void execute();void issue_now(const State&,Topology,u32,const void*,u32,const void*,IndexType,const void*,u32,u32,u32,bool);
     void bind_texture(GLuint);void bind_framebuffer(GLenum,GLuint);

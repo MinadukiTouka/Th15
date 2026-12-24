@@ -159,7 +159,8 @@ If any rights holder believes this project infringes their rights, please contac
 - 动态纹理更新前会安全回放已排队命令，保证绘制顺序与内容
 - 荣耀 JDY-AN00（Mali-G57）标题演示 146 个每秒样本：中位 **60.3 fps**，
   143/146 个样本 ≥59 fps，step 中位约 1.57 ms/帧；3 个低样本期间有 adb 启动/截屏操作
-- 日志位于应用私有目录 `th15-android.log`，每秒一行 `perf:`，记录 fps、GL 提交与耗时
+- 日志位于应用私有目录 `th15-android.log`。正式版只保留启动/资源/错误/存档等支持诊断，
+  已移除测试用每秒 `perf:` 统计、Renderer/音频统计计数和 A/B 开关；游戏内原有FPS角标保留
 
 ## 构建 / Building
 

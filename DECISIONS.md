@@ -60,3 +60,4 @@
 | D-056 | 批准构建公开包并安装荣耀设备 | v1.1.0已构建/安装 | 用户说“可以，推公开包，把dat放到‘我的文件’里”；只推手机公开包+dat到公有目录，不GitHub发布。最终version10100 |
 | D-057 | Launcher必须锁竖屏 | v1.1.0最终包真机验证 | force-stop回启动器继承GameActivity横屏；Manifest加screenOrientation=portrait，重装后截图竖屏；游戏仍sensorLandscape |
 | D-058 | 荣耀实测不夸大优化收益 | 最终v1.1.0日志34样本 | 中位60.3fps、min49.5、无fatal；没有同场景旧版A/B，只证明候选能编译运行，继续保留待量测 |
+| D-059 | v1.1.0发布剥离测试报告工具 | 最终包已构建/手机复验 | 按TH10 release做法移除每秒perf日志、Renderer Statistics/flush计数、Audio statistics、defer_draws A/B开关；保留启动/fatal诊断与原有FPS角标。最终hash a9f0... |
