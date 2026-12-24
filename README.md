@@ -40,7 +40,7 @@ If any rights holder believes this project infringes their rights, please contac
 - 游戏核心：[Ritosa2333/th15](https://github.com/Ritosa2333/th15) 的 C++ 重写
 - 平台基线：[saekaze/th15-switch](https://github.com/saekaze/th15-switch)（Switch 原生移植）
 - Android 层：SDL2、OpenGL ES 3、Android 音频输出、Java 启动器、Gradle/NDK 打包
-- 当前源码版本：`1.1.0`（`versionCode 11000`，**已改源码、按要求尚未构建**）；手机最后安装的仍是 `1.0.10`（`10010`），包名 `com.zun.th15`
+- 当前公开版本：`1.1.0`（`versionCode 10100`），包名 `com.zun.th15`；已安装到荣耀 JDY-AN00 Android14 真机。OnePlus 上最后安装的仍是 `1.0.10`。
 - 官网 / 发布站：<https://minadukitouka.github.io/touka-touhou-droid/>
 - 发布包：[GitHub Releases](https://github.com/MinadukiTouka/Th15/releases)
 
@@ -68,8 +68,10 @@ If any rights holder believes this project infringes their rights, please contac
 - [x] 修复完美无欠续关提示仍日文：合成 `title_item00` 图集，保留原版主菜单并采用英文续关/Yes/No/Save提示；适配英文 `pause_title`
 - [x] 英文对话自动折行：原行已放下则保留；按真实32px字体16px/字节宽，超宽行折到≤74字节且每框≤2行；气泡宽度按实测，English锚点右移350px
 - [x] v1.1.0 源码：启动器六种界面语言（中文/日本語/English/Русский/Español/Português，另有跟随系统共七个选项），参考 TH10；独立游戏内语言
-- [x] v1.1.0 启动器多语言源码已完成；一次性省电显示/后台改动已按用户要求撤回，不属于v1.1.0
-- [ ] v1.1.0 构建、真机多语言切换回归（用户要求先不构建）
+- [x] v1.1.0 启动器六语言源码；曾加入的降帧省电显示/后台改动已撤回。v1.1.0公开包已构建并安装到荣耀JDY-AN00，中文启动器与游戏60fps初验通过
+- [x] v1.1.0 运行时优化候选已编译进包：预分批三角形合并、只清扫黑边、舞台可见性矩阵代数提升；仍需同场景A/B量化收益
+- [x] v1.1.0 最终公开包构建并安装到荣耀JDY-AN00：Gradle/NDK成功，版本码实际10100；真机日志中位60.3fps、无fatal；Launcher补竖屏锁
+- [x] 荣耀公有目录 `/sdcard/我的文件/` 已放原版 `th15.dat`/`thbgm.dat`，SHA-256与本地一致
 - [ ] 英文排版/富文本/ruby 完整适配：当前试验版仅纯文字与兼容图片，见 `localization/en/README.md`
 
 本项目已经通过测试，但任何软件都无法保证没有缺陷；实际使用中仍可能存在尚未探出的 bug，
@@ -98,7 +100,7 @@ If any rights holder believes this project infringes their rights, please contac
 - 「游戏内语言」是独立按钮对话框，仅列当前 APK 真正可用的 日本語 / English / 简体中文；界面语言不会改游戏数据或字体
 - English 是 `thcrap lang_en` 转换的**试验版**；没有提供的语言不显示、不伪造语言包
 - 界面最下方是官网链接：<https://minadukitouka.github.io/touka-touhou-droid/>
-- 启动器界面语言属于游戏外 UI；游戏内语言只影响游戏数据与字体。v1.1.0 启动器新增六语言源码尚未构建验证
+- 启动器界面语言属于游戏外 UI；游戏内语言只影响游戏数据与字体。v1.1.0 已在荣耀真机显示中文启动器，其余语言切换与跟随系统待逐项验证
 
 ### 简体中文
 
@@ -186,12 +188,12 @@ If any rights holder believes this project infringes their rights, please contac
 Set-ExecutionPolicy -Scope Process Bypass -Force
 . .\tools\env.ps1
 
-# v1.1.0 源码已就绪但尚未构建；构建后将输出 dist\th15-1.1.0-android-apk.apk
+# 已构建 v1.1.0 公开包；输出 dist\th15-1.1.0-android-apk.apk
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.1.0
 ```
 
 公开包内置字体和项目已跟踪的汉化差异资源，不内置原版 `th15.dat` / `thbgm.dat`。
-第三方美化归档已获公开分发授权，在本地素材存在时会自动一并内置；最后构建的 `v1.0.10` 公开包已包含。
+第三方美化归档已获公开分发授权，在本地素材存在时会自动一并内置；`v1.1.0` 公开包已包含。
 
 仅作者自用的完整数据测试包使用 `-BundleData`，文件名带 `-full` 后缀：
 

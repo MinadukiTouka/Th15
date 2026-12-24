@@ -113,7 +113,7 @@ android {
         applicationId = "com.zun.th15"
         minSdk = minSdkLevel
         targetSdk = 36
-        versionCode = (prop("th15.versionCode") ?: "11000").toInt()
+        versionCode = (prop("th15.versionCode") ?: "10100").toInt()
         versionName = appVersion
         ndk { abiFilters += abiList }
         externalNativeBuild { ndkBuild { } }

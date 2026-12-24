@@ -52,8 +52,11 @@
 | D-048 | v1.1.0启动器界面六语言+跟随系统参考TH10 | 源码完成，按要求未构建 | UiText六套：zh/ja/en/ru/es/pt，另有独立“跟随系统”共七选项；首控件常驻🌐 Language；独立游戏内语言对话框不混用prefs；底层安装器错误详情可能仍中文 |
 | D-049 | ~~v1.1.0可选省电显示~~ 已撤回 | 用户指出这不是优化 | 隔帧draw只降体验非优化；ApplicationState/AndroidMain/GameActivity/LaunchSettings/UiText省电项全部回滚 |
 | D-050 | ~~v1.1.0后台事件阻塞等待~~ 已撤回 | 用户要求回滚 | 只影响后台耗电、不是原60fps运行时优化；AndroidMain恢复原轮询 |
-| D-051 | v1.1.0版本号/不构建 | 2026-12-24 | 默认1.1.0/11000仅保留启动器多语言源码；未跑Gradle/NDK、未新APK、未装手机、未推远端/Release/Issue；dist仍1.0.10 |
+| D-051 | v1.1.0版本号（后获批构建） | 2026-12-24 | 实际脚本计算1.1.0→10100，已把Gradle默认同步10100；修正早先11000估算；未推远端/Release/Issue |
 | D-052 | 运行时性能不接受降帧充当优化 | 已定 | 回滚后从v1.0.10日志已知60fps/deferred队列生效/sub_uploads0；禁止用降帧/停后台冒充优化 |
 | D-053 | draw_batch改走普通合并路径 | v1.1.0源码候选，未构建验证 | 原来是先flush再issue必然单独draw；改为复制进普通triangle batching，同state才合并，不改顺序/画面。待A/B gl_draws等 |
 | D-054 | commit只清黑边不清将被覆盖的画面 | v1.1.0源码候选，未构建验证 | 高分辨率窗口每帧清全屏再blit覆盖中间；改为scissor只清pillarbox/letterbox。黑边仍每帧清，多缓冲安全；待测 |
 | D-055 | 舞台可见性矩阵计算代数提升 | v1.1.0源码候选，未构建验证 | 每实例world仅平移且view/proj/screen同轮固定：预计算VPS，world*base只需替换平移行；3次4x4乘法变12乘加。FP结合顺序改变非逐位同，边界culling可能ULP差；保留旧签名，待测 |
+| D-056 | 批准构建公开包并安装荣耀设备 | v1.1.0已构建/安装 | 用户说“可以，推公开包，把dat放到‘我的文件’里”；只推手机公开包+dat到公有目录，不GitHub发布。最终version10100 |
+| D-057 | Launcher必须锁竖屏 | v1.1.0最终包真机验证 | force-stop回启动器继承GameActivity横屏；Manifest加screenOrientation=portrait，重装后截图竖屏；游戏仍sensorLandscape |
+| D-058 | 荣耀实测不夸大优化收益 | 最终v1.1.0日志34样本 | 中位60.3fps、min49.5、无fatal；没有同场景旧版A/B，只证明候选能编译运行，继续保留待量测 |

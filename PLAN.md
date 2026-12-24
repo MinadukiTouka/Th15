@@ -1,5 +1,14 @@
 # TH15 Android 移植计划
 
+## v1.1.0 公开包已构建并装到荣耀 JDY-AN00（2026-12-24）
+
+- [x] Gradle/NDK构建公开包 `dist/th15-1.1.0-android-apk.apk`，实际versionCode10100，v1+v2签名通过。
+- [x] 首次安装后发现Launcher继承游戏横屏；Manifest锁Launcher竖屏，重建安装确认恢复。
+- [x] 荣耀公有目录 `/sdcard/我的文件/th15.dat`、`thbgm.dat` 推送，设备SHA-256与本地一致。
+- [x] 中文启动器/已导入数据可见；进入日文原版标题和实机，日志34样本中位60.3fps/无fatal。
+- [x] 最终包：123,406,093B，SHA-256 `434ceca17bc24a0b023e5ee1f8477184af748825bec2c7a873abf4cda4573884`。
+- [ ] 六套界面语言逐项切换/跟随系统/持久化、长文案和运行时优化同场景A/B仍待后续验证。
+
 ## v1.1.0 启动器六语言（另含跟随系统，源码已做；按要求不构建）
 
 - [x] 参考 TH10：UiText 六套语言 + 常驻 🌐 Language + 跟随系统（共七选项）+ recreate 持久化；独立游戏内语言对话框。
