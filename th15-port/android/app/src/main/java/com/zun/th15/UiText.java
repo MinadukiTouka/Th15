@@ -12,7 +12,6 @@ final class UiText {
     final String play, importData, recheck;
     final String handedLeft, handedRight, handedCard;
     final String cheatOn, cheatOff, cheatCard;
-    final String powerOn, powerOff, powerCard;
     final String beautify;
     final String inGameCard, inGameTitle;
     final String[] inGameOptions;
@@ -41,9 +40,6 @@ final class UiText {
         cheatOn = b.cheatOn;
         cheatOff = b.cheatOff;
         cheatCard = b.cheatCard;
-        powerOn = b.powerOn;
-        powerOff = b.powerOff;
-        powerCard = b.powerCard;
         beautify = b.beautify;
         inGameCard = b.inGameCard;
         inGameTitle = b.inGameTitle;
@@ -86,7 +82,6 @@ final class UiText {
         String play, importData, recheck;
         String handedLeft, handedRight, handedCard;
         String cheatOn, cheatOff, cheatCard;
-        String powerOn, powerOff, powerCard;
         String beautify;
         String inGameCard, inGameTitle;
         String[] inGameOptions;
@@ -112,9 +107,6 @@ final class UiText {
         }
         Builder cheat(String on, String off, String card) {
             cheatOn = on; cheatOff = off; cheatCard = card; return this;
-        }
-        Builder power(String on, String off, String card) {
-            powerOn = on; powerOff = off; powerCard = card; return this;
         }
         Builder beautify(String s) { beautify = s; return this; }
         Builder inGame(String card, String title, String... options) {
@@ -170,7 +162,6 @@ final class UiText {
             .actions("开始游戏", "导入游戏数据", "重新检查游戏数据")
             .handed("左手", "右手", "触屏惯用手：%s（Esc %s / Bomb %s）")
             .cheat("开启（自机不限速）", "关闭（原版速度）", "作弊移动：%s")
-            .power("开启（30 fps 显示）", "关闭（60 fps 原速）", "省电显示：%s")
             .beautify("启用第三方美化包 bilibili@封獣ぬえちゃん")
             .inGame("游戏内语言", "游戏内语言",
                     "日本語（原版）", "English（社区英文包）", "简体中文（汉化版）")
@@ -194,7 +185,6 @@ final class UiText {
             .actions("Start game", "Import game data", "Check game data again")
             .handed("left", "right", "Touch handedness: %s (Esc %s / Bomb %s)")
             .cheat("on (no speed limit)", "off (original speed)", "Cheat movement: %s")
-            .power("on (30 fps display)", "off (60 fps, original speed)", "Power saving display: %s")
             .beautify("Enable third-party beautification pack bilibili@封獣ぬえちゃん")
             .inGame("In-game language", "In-game language",
                     "Japanese (original)", "English (community patch)", "Simplified Chinese (fan patch)")
@@ -223,7 +213,6 @@ final class UiText {
             .actions("ゲーム開始", "ゲームデータをインポート", "ゲームデータを再確認")
             .handed("左", "右", "タッチの利き手：%s（Esc %s / ボム %s）")
             .cheat("オン（速度制限なし）", "オフ（原作どおり）", "チート移動：%s")
-            .power("オン（30 fps 表示）", "オフ（60 fps・原作相当）", "省電力表示：%s")
             .beautify("サードパーティ美化パックを有効にする bilibili@封獣ぬえちゃん")
             .inGame("ゲーム内言語", "ゲーム内言語",
                     "日本語（オリジナル）", "English（コミュニティ英語版）",
@@ -254,8 +243,6 @@ final class UiText {
             .actions("Начать игру", "Импортировать данные игры", "Проверить данные снова")
             .handed("левая", "правая", "Ведущая рука: %s (Esc %s / бомба %s)")
             .cheat("вкл. (без ограничения скорости)", "выкл. (как в оригинале)", "Чит-движение: %s")
-            .power("вкл. (вывод 30 кадр./с)", "выкл. (60 кадр./с, как в оригинале)",
-                    "Экономия энергии: %s")
             .beautify("Включить сторонний набор оформления bilibili@封獣ぬえちゃん")
             .inGame("Язык игры", "Язык игры",
                     "日本語 (оригинал)", "English (перевод сообщества)",
@@ -288,8 +275,6 @@ final class UiText {
             .handed("izquierda", "derecha", "Mano táctil: %s (Esc %s / bomba %s)")
             .cheat("activado (sin límite de velocidad)", "desactivado (velocidad original)",
                     "Movimiento trampa: %s")
-            .power("activado (visualización a 30 fps)", "desactivado (60 fps, velocidad original)",
-                    "Ahorro de energía: %s")
             .beautify("Activar el paquete de mejora de terceros bilibili@封獣ぬえちゃん")
             .inGame("Idioma del juego", "Idioma del juego",
                     "日本語 (original)", "English (traducción comunitaria)",
@@ -322,8 +307,6 @@ final class UiText {
             .handed("esquerda", "direita", "Mão do toque: %s (Esc %s / bomba %s)")
             .cheat("ligado (sem limite de velocidade)", "desligado (velocidade original)",
                     "Movimento trapaça: %s")
-            .power("ligado (exibição a 30 fps)", "desligado (60 fps, velocidade original)",
-                    "Economia de energia: %s")
             .beautify("Ativar o pacote de melhoria de terceiros bilibili@封獣ぬえちゃん")
             .inGame("Idioma do jogo", "Idioma do jogo",
                     "日本語 (original)", "English (tradução da comunidade)",

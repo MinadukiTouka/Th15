@@ -14,7 +14,6 @@ final class LaunchSettings {
     private static final String KEY_GAME_LANGUAGE = "game_language";
     private static final String KEY_LEFT_HANDED = "left_handed";
     private static final String KEY_CHEAT_MOVE = "cheat_move";
-    private static final String KEY_POWER_SAVER = "power_saver";
     private static final String KEY_UI_LANGUAGE = "ui_language";
     static final String LANG_JA = "ja";
     static final String LANG_EN = "en";
@@ -77,19 +76,6 @@ final class LaunchSettings {
 
     static void setCheatMove(Context context, boolean on) {
         prefs(context).edit().putBoolean(KEY_CHEAT_MOVE, on).apply();
-    }
-
-    /**
-     * Optional Android power saving: keep 60 Hz simulation/audio and present
-     * every other frame (about 30 fps). Off by default so gameplay speed and
-     * the original 60 fps presentation are unchanged unless the player opts in.
-     */
-    static boolean isPowerSaverEnabled(Context context) {
-        return prefs(context).getBoolean(KEY_POWER_SAVER, false);
-    }
-
-    static void setPowerSaverEnabled(Context context, boolean on) {
-        prefs(context).edit().putBoolean(KEY_POWER_SAVER, on).apply();
     }
 
     /** Launcher UI language choice: "auto", or zh/ja/en/ru/es/pt. */

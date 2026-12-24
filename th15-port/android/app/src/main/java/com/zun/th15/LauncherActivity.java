@@ -63,7 +63,6 @@ public class LauncherActivity extends Activity {
     private boolean importing;
     private Button handed;
     private Button cheat;
-    private Button powerSaver;
     private Button uiLanguage;
     private Button gameLanguage;
     private Switch beautify;
@@ -133,13 +132,6 @@ public class LauncherActivity extends Activity {
             refresh();
         });
         root.addView(cheat);
-
-        powerSaver = button("");
-        powerSaver.setOnClickListener(v -> {
-            LaunchSettings.setPowerSaverEnabled(this, !LaunchSettings.isPowerSaverEnabled(this));
-            refresh();
-        });
-        root.addView(powerSaver);
 
         gameLanguage = button("");
         gameLanguage.setOnClickListener(v -> showGameLanguageDialog());
@@ -238,7 +230,6 @@ public class LauncherActivity extends Activity {
                 + "\n" + t.bgmLabel + (bgm.isFile() ? t.bgmPresent : t.bgmMissing));
         handed.setText(labelForHandedness());
         cheat.setText(labelForCheatMove());
-        powerSaver.setText(labelForPowerSaver());
         gameLanguage.setText(t.inGameCard + ": " + t.inGameOptions[gameLanguageIndex()]);
         if (!pending.isEmpty()) {
             StringBuilder names = new StringBuilder();
@@ -452,11 +443,6 @@ public class LauncherActivity extends Activity {
     private String labelForCheatMove() {
         return String.format(Locale.ROOT, t.cheatCard,
                 LaunchSettings.isCheatMove(this) ? t.cheatOn : t.cheatOff);
-    }
-
-    private String labelForPowerSaver() {
-        return String.format(Locale.ROOT, t.powerCard,
-                LaunchSettings.isPowerSaverEnabled(this) ? t.powerOn : t.powerOff);
     }
 
     /**

@@ -50,6 +50,7 @@
 | D-046 | v1.0.9/10009为本地测试 | 只装公开包到OnePlus，未发布 | 续关/Yes/No真机英文截图；手机保持English+美化ON；未推远端/Release/Issue |
 | D-047 | 修正v1.0.9英文折行错误 | v1.0.10/10010已构建上手机 | 真机截图证实两行被误并为67字符一行且溢出。实际font2 advance=16px/字节，不是9px；state.width按text.size*16，气泡锚点+350。wrap先保留≤74字节原行，仅超宽重排，仍≤2行 |
 | D-048 | v1.1.0启动器界面六语言+跟随系统参考TH10 | 源码完成，按要求未构建 | UiText六套：zh/ja/en/ru/es/pt，另有独立“跟随系统”共七选项；首控件常驻🌐 Language；独立游戏内语言对话框不混用prefs；底层安装器错误详情可能仍中文 |
-| D-049 | v1.1.0可选省电显示，默认关闭 | 源码完成，未编译真机 | Android only隔帧draw，逻辑音频60Hz；ApplicationState::step可选draw默认true，flow pending强制draw；预计GPU绘制约半，未验证不可宣称收益 |
-| D-050 | v1.1.0后台事件阻塞等待 | 源码完成，未编译真机 | 原16ms轮询改为SDL_WaitEventTimeout(500)等待；DIDENTERFOREGROUND唤醒恢复，SDL_QUIT退出；不影响前景60fps |
-| D-051 | v1.1.0版本号/不构建 | 2026-12-24 | 默认1.1.0/11000；未跑Gradle/NDK、未新APK、未装手机、未推远端/Release/Issue；dist仍1.0.10 |
+| D-049 | ~~v1.1.0可选省电显示~~ 已撤回 | 用户指出这不是优化 | 隔帧draw只降体验非优化；ApplicationState/AndroidMain/GameActivity/LaunchSettings/UiText省电项全部回滚 |
+| D-050 | ~~v1.1.0后台事件阻塞等待~~ 已撤回 | 用户要求回滚 | 只影响后台耗电、不是原60fps运行时优化；AndroidMain恢复原轮询 |
+| D-051 | v1.1.0版本号/不构建 | 2026-12-24 | 默认1.1.0/11000仅保留启动器多语言源码；未跑Gradle/NDK、未新APK、未装手机、未推远端/Release/Issue；dist仍1.0.10 |
+| D-052 | 运行时性能先测量再改 | 进行中 | 回滚后从v1.0.10真实日志已知60fps/deferred队列生效/sub_uploads0；下一步查CPU profile、GL状态冗余、重复/被遮挡绘制，禁止用降帧充当优化 |

@@ -38,7 +38,6 @@ double fire_until=0;                // hold-to-shoot grace after the last lift
 std::uint32_t bomb_serial=0, escape_serial=0; // black-bar Bomb / overlay Esc
 int bomb_side=1;                    // +1 right bar (right-handed), -1 left bar
 bool cheat_move=false;              // uncapped touch drag, launcher option
-bool power_saver=false;             // optional 30 fps presentation; logic stays 60 Hz
 double window_start=0;u32 window_ticks=0;float measured_fps=60;
 // Presentation counts committed frames, independently of simulation ticks
 // and replay acceleration (upstream's on-screen FPS figure).
@@ -62,10 +61,7 @@ void log_performance(float fps,u32 frames){
 i32 draw_frame_rate(void*){
     if(!app||app->title||app->ending||!app->run)return 1;
     // Original 4336e0 / 40c800: draw priority 72, small ASCII font, no shadow.
-    // A 30 fps power-saver display is intentional, not a red performance
-    // warning. Keep the original 60 fps thresholds when that mode is off.
-    const float red=power_saver?20.f:30.f,amber=power_saver?27.f:40.f;
-    HudTextStyle style;style.font=1;style.color=presentation_fps<red?0xff5050ff:presentation_fps<amber?0xffa0a0ff:0xffffffff;
+    HudTextStyle style;style.font=1;style.color=presentation_fps<30?0xff5050ff:presentation_fps<40?0xffa0a0ff:0xffffffff;
     char text[32];std::snprintf(text,sizeof text,"%2.1ffps",double(presentation_fps)+.05);
     return app->captions.enqueue({{588,470,0},style,text})?1:5;
 }
@@ -138,7 +134,7 @@ void touch_event(const SDL_Event& e){
     gestures.pointer(type,int(e.tfinger.fingerId),x,y,SDL_GetTicks(),touch_state(),false);
 }
 
-bool sample_and_tick(bool draw=true){
+bool sample_and_tick(){
     // TH10 control scheme: any held finger shoots, a second finger focuses,
     // and Bomb is triggered by tapping the dominant-hand black bar above.
     // Menus and dialogue keep using TouchController's own tap / slide gestures.
@@ -156,7 +152,7 @@ bool sample_and_tick(bool draw=true){
     for(u32 i=0;i<256;i++)keys[i]=keys[i]||sample.keys[i];app->touch={sample.motion,sample.x,sample.y};
     const u32 held=keyboard_keys(keys)|controller_keys(pad);controls.update(held);app->controller_buttons=pad.buttons;
     app->numbered_chapter=0;for(u32 i=1;i<=9;i++)if(keys[48+i]){app->numbered_chapter=i;break;}
-    const bool ok=app->step(controls.held,controls.pressed,controls.repeated,measured_fps,false,draw);
+    const bool ok=app->step(controls.held,controls.pressed,controls.repeated,measured_fps,false);
     const double now=host::seconds();if(!window_start)window_start=now;
     if(ok){window_ticks++;const double duration=now-window_start;if(duration>=1){measured_fps=float(window_ticks/duration);window_ticks=0;window_start=now;}}
     return ok;
@@ -211,7 +207,6 @@ void fatal(const std::string& message){
 void request_escape(){++escape_serial;}
 void set_handedness(bool left){bomb_side=left?-1:1;}
 void set_cheat_move(bool on){cheat_move=on;}
-void set_power_saver(bool on){power_saver=on;}
 void set_beautification(bool enabled){
     host::set_beautification_enabled(enabled);
     host::log("beautification requested=%d",enabled?1:0);
@@ -278,9 +273,6 @@ extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetHanded
 extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetCheatMove(JNIEnv*,jclass,jboolean on){
     th15::sdl::set_cheat_move(on!=JNI_FALSE);
 }
-extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetPowerSaver(JNIEnv*,jclass,jboolean on){
-    th15::sdl::set_power_saver(on!=JNI_FALSE);
-}
 extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetBeautification(JNIEnv*,jclass,jboolean enabled){
     th15::sdl::set_beautification(enabled!=JNI_FALSE);
 }
@@ -295,14 +287,13 @@ int main(int argc,char** argv){
 #endif
     host::log("th15-android: data %s language %s",host::paths().data.c_str(),host::language_code());
     host::log("th15-android: beautification requested=%d",host::beautification_enabled()?1:0);
-    host::log("th15-android: power saver requested=%d",power_saver?1:0);
     if(!host::exists(host::paths().data_file("th15.dat"))){fatal("th15.dat not found");return 1;}
     if(!start()){fatal(app?app->failure:"start-up failed");return 1;}
     // Vsync paces the loop at the panel's 60 Hz: one game tick per swap.
     // Measured time only adds catch-up ticks after a real stall (bounded to
     // 4 like upstream FrameCadence), so vsync jitter never drops a frame.
     constexpr double interval=touhou::sdl::FrameCadence::interval;
-    double debt=0,previous=host::seconds();bool running=true,ok=true,foreground=true;u32 power_phase=0;
+    double debt=0,previous=host::seconds();bool running=true,ok=true,foreground=true;
     presentation_start=previous;
     perf_previous=app->graphics.backend.stats;
     while(running&&ok
@@ -314,39 +305,20 @@ int main(int argc,char** argv){
             if(e.type==SDL_QUIT)running=false;
             else if(e.type==SDL_FINGERDOWN||e.type==SDL_FINGERUP||e.type==SDL_FINGERMOTION)touch_event(e);
             else if(e.type==SDL_APP_WILLENTERBACKGROUND){foreground=false;clear_inputs();if(app)app->audio_device.suspend(true);}
-            else if(e.type==SDL_APP_DIDENTERFOREGROUND){foreground=true;clear_inputs();previous=host::seconds();debt=0;power_phase=0;if(app)app->audio_device.suspend(false);}
+            else if(e.type==SDL_APP_DIDENTERFOREGROUND){foreground=true;clear_inputs();previous=host::seconds();debt=0;if(app)app->audio_device.suspend(false);}
             else if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_FOCUS_LOST)clear_inputs();
         }
-        if(!foreground){
-            // TH10-style audio suspension left a 16 ms polling loop awake in
-            // the background. Block on the SDL event queue instead: resume is
-            // woken immediately by DIDENTERFOREGROUND and the launcher/title
-            // no longer burns CPU (or keeps a high refresh clock) while hidden.
-            SDL_Event waiting;
-            if(SDL_WaitEventTimeout(&waiting,500)){
-                if(waiting.type==SDL_QUIT)running=false;
-                else if(waiting.type==SDL_APP_DIDENTERFOREGROUND){foreground=true;clear_inputs();previous=host::seconds();debt=0;power_phase=0;if(app)app->audio_device.suspend(false);}
-            }
-            continue;
-        }
+        if(!foreground){SDL_Delay(16);continue;}
         const double now=host::seconds();debt+=std::clamp(now-previous,0.,.1);previous=now;
         u32 ticks=u32(std::floor((debt+interval*.5)/interval));ticks=std::min(4u,std::max(ticks,1u));
         debt=std::clamp(debt-ticks*interval,-interval*.5,.1);
         app->graphics.backend.defer=true;u32 completed=0;
-        const double tick_begin=host::seconds();u32 presented=0;
-        for(u32 n=0;n<ticks&&ok;++n){
-            // Power-saver display: update every 60 Hz tick but submit a
-            // picture only on alternate ticks. That removes half the GPU draw
-            // commands and half the 640x480 -> screen blits, not game speed.
-            const bool draw=!power_saver||(power_phase++&1u)==0;
-            ok=sample_and_tick(draw);++completed;
-            if(ok&&app->drew_last)++presented;
-            if(app->exiting)break;
-        }
+        const double tick_begin=host::seconds();
+        for(u32 n=0;n<ticks&&ok;++n){ok=sample_and_tick();++completed;if(app->exiting)break;}
         perf_tick_seconds+=host::seconds()-tick_begin;perf_ticks+=completed;
         if(ok&&snapshot_requested){snapshot_requested=false;snapshot();}
         app->graphics.backend.commit();app->graphics.backend.defer=false;app->audio_device.pump();
-        if(ok&&presented)presentation_frames+=presented;
+        if(ok&&completed)++presentation_frames;
         const double elapsed=host::seconds()-presentation_start;if(elapsed>=1){
             const u32 frames=presentation_frames;presentation_fps=float(frames/elapsed);
             log_performance(presentation_fps,frames);
