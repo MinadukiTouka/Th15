@@ -18,17 +18,27 @@ bool Dialogue::draw_line(const MessageInstruction& c){
     const auto font=state.flags&2?1:0;const u32 color=state.colors[std::clamp(state.speaker,0,2)];
     if(!state.line&&!state.box_visible){state.width=0;for(u32 i=0;i<4;i++){DialogueText clear{state.handles[6+i],"  ",font,i<2?0:1,color};if(!check(host.text(clear),"Dialogue text clear failed"))return false;}state.box_visible=1;for(u32 i=6;i<10;i++)if(!check(host.interrupt(state.handles[i],3),"Dialogue box interrupt failed"))return false;}
     if(!text.empty()&&text[0]=='|'){char* end=nullptr;const auto a=std::strtol(text.c_str()+1,&end,10);if(!end||*end!=',')return check(false,"Invalid MSG ruby width");const auto b=std::strtol(end+1,&end,10);if(!end||*end!=',')return check(false,"Invalid MSG ruby offset");DialogueText request{ruby,std::string(end+1),2,i32(b),0,state.position,true,{i32(a),i32(b)},0xa0a0a0,i32(a)};return check(host.text(request)&&host.interrupt(ruby,2,state.line==0),"Dialogue ruby text failed");}
-    const u32 raw=(u32(text.size())*8u&~15u)-28u;state.width=std::max(float(double(raw)*2.),state.width);
-    // Original byte-length sizing assumes two-byte Japanese glyphs. English
-    // letters are one byte each, so a correctly word-wrapped 74-column line
-    // still gets a balloon wider than the 1280-pixel screen. Its real glyph
-    // width is at most ~9px per character at this font; cap the balloon to
-    // 864+16px so it stays on-screen while retaining room around the text.
-    if(host::current_language()==host::GameLanguage::English)state.width=std::min(state.width,864.f);
+    const bool english=host::current_language()==host::GameLanguage::English;
+    if(english){
+        // Dialogue font 0 uses baked slot2 (32px). Its CP932 glyph advance is
+        // 16px per encoded byte: ASCII = 16px, a double-byte glyph = 32px.
+        // The Japanese byte heuristic underestimates the actual balloon for
+        // English; size it from the same text bytes that TextRaster draws.
+        state.width=std::max(state.width,float(text.size())*16.f);
+    }else{
+        const u32 raw=(u32(text.size())*8u&~15u)-28u;state.width=std::max(float(double(raw)*2.),state.width);
+    }
+    // The original dialogue anchor places a long bubble around x~260, so a
+    // 1184px line would be clipped on the left. Shift English bubbles right
+    // by 350px (speaker-relative anchors remain intact) and center their
+    // measured width in the 1280px screen. Longest 74-byte line + 16px balloon
+    // padding = 1200px, which fits with the shifted anchor for both speaker
+    // sides. Japanese and Chinese retain their original anchor and sizing.
+    const Vec3 position{float(state.position.x+(english?350.f:0.f)),state.position.y,state.position.z};
     const i32 style=state.speaker+i32((state.flags>>2&15)*2)+(state.line?8:0);
-    if(!remove_balloon())return false;if(!check(host.create_balloon(resources.balloons,style+221,state.position,state.width,style,state.handles[11]),"Dialogue balloon creation failed"))return false;state.balloon_style=style;
-    DialogueText request{handle,text,font,0,color,state.position,true};if(!check(host.text(request),"Dialogue text painting failed"))return false;
-    if(state.speaker>=1){for(u32 i=6;i<10;i++)if(!check(host.position(state.handles[i],state.position),"Dialogue text position failed"))return false;}
+    if(!remove_balloon())return false;if(!check(host.create_balloon(resources.balloons,style+221,position,state.width,style,state.handles[11]),"Dialogue balloon creation failed"))return false;state.balloon_style=style;
+    DialogueText request{handle,text,font,0,color,position,true};if(!check(host.text(request),"Dialogue text painting failed"))return false;
+    if(state.speaker>=1){for(u32 i=6;i<10;i++)if(!check(host.position(state.handles[i],position),"Dialogue text position failed"))return false;}
     if(!check(host.interrupt(handle,2,true),"Dialogue text appearance failed"))return false;state.line=state.line?0:1;if(!state.line)state.box_visible=0;return true;
 }
 bool Dialogue::execute(const MessageInstruction& c){

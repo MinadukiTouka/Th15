@@ -48,3 +48,4 @@
 | D-044 | title_item00改为混合图集，pause_title居中适配 | v1.0.9真机续关画面已验证 | thcrap EN主菜单区透明，整张排除会漏续关提示；保留原版主菜单+仅覆盖右侧英文Shot/Bomb与Resume/Yes/No/Save区域。英文pause_title192x256居中贴入原256槽，不拉伸。最终57PNG入包 |
 | D-045 | 英文对话自动折行与气泡限宽 | v1.0.9已构建 | 转换期按单词折到≤74列并断言每框≤2行；仅对opcode17，共1203行最大74。Dialogue.cpp English气泡state.width≤864（balloon+16），其他语言原样。待用户真机看长句 |
 | D-046 | v1.0.9/10009为本地测试 | 只装公开包到OnePlus，未发布 | 续关/Yes/No真机英文截图；手机保持English+美化ON；未推远端/Release/Issue |
+| D-047 | 修正v1.0.9英文折行错误 | v1.0.10/10010已构建上手机 | 真机截图证实两行被误并为67字符一行且溢出。实际font2 advance=16px/字节，不是9px；state.width按text.size*16，气泡锚点+350。wrap先保留≤74字节原行，仅超宽重排，仍≤2行 |

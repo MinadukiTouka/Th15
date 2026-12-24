@@ -1,4 +1,4 @@
-# English 试验差异包（v1.0.9）
+# English 试验差异包（v1.0.10）
 
 来源：[Touhou Patch Center](https://www.thpatch.net/) 的 thcrap `lang_en` 英语语言包，
 通过官方补丁服务器 `https://srv.thpatch.net/lang_en/` 读取（2026-12-23 快照）。
@@ -49,8 +49,9 @@ thcrap 文本/脚本表与 PNG；清单 `manifest.json` 列出每项路径、长
   English 模式现使用 thcrap `lang_en/stringdefs.js` 已有的五句
   `th10 Music Room spoiler 1..5` 英文译文；原生成器读取并校验这五句，写入 manifest 的
   `musicWarningEnglish`，原生使用去掉 `<c$...$>` 标记后的文字和原版的全角缩进。
-- v1.0.9：English 模式符卡名映射激活（修复悬空else）；真机续关提示为英文；
-  对话按词折行至最多74字符、保持最多2行，并在运行时把英文气泡宽度限制为880。
+- v1.0.9：English 模式符卡名映射激活（修复悬空else）；真机续关提示为英文。
+- v1.0.10：对话原行可容纳时保留，不把两行合并；仅超宽行按单词折行，预算74个CP932字节。
+  实际32px对话字体的advance=16px/单字节，运行时用真实字节数×16计算宽度，English气泡锚点右移350px。
 - 已在 OnePlus Ace 3 真机用公开包验证 English 可进入、标题菜单可见、English+授权美化
   可同时启动；不表示完整通关、所有英文文字排版都已验证。
 

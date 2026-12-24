@@ -5,14 +5,16 @@
   "baseVersion": "1.00b",
   "source": "Touhou Patch Center thcrap lang_en",
   "sourceLicense": "CC-BY-SA-4.0 (translations); thcrap software is Unlicense",
-  "packSha256": "feccefa43975392c29ff0195279b222e2e7f3a6b53413b807c483a2996ee9674",
-  "packBytes": 12717101,
+  "packSha256": "7bf486f55694caad2d3e277077b67d17839cb5381fa01e7b4b5e600377a6a98f",
+  "packBytes": 12716846,
   "entryCount": 95,
   "messageFiles": 36,
   "replacedGroups": 1355,
   "rubyOmitted": 16,
   "dialogueWrapColumns": 74,
-  "dialogueBalloonMaxWidth": 880,
+  "dialogueGlyphAdvancePx": 16,
+  "dialogueHorizontalShiftPx": 350,
+  "dialogueBalloonMaxWidth": 1200,
   "musicEntries": 17,
   "musicWarningSource": "thcrap lang_en stringdefs.js: th10 Music Room spoiler 1..5",
   "musicWarningEnglish": [
@@ -399,143 +401,143 @@
     },
     {
       "path": "data/st01a.msg",
-      "bytes": 1407,
-      "sha256": "073fffd1c1f87d473309da7b9fc891d7bfcd76b8650583add28ee9547df84045"
+      "bytes": 1451,
+      "sha256": "69d90416129da989b3d3a807f803a6f272c5f38f494980d9f2e18d9392afce62"
     },
     {
       "path": "data/st01b.msg",
-      "bytes": 1356,
-      "sha256": "21190a629886963f521f9e832695ea8b3c89f00fc08fa5813d4f5a03ddd53715"
+      "bytes": 1392,
+      "sha256": "eb366a00a4a91c8c50674835a2eb64926de7b6677f5c93d984fa5d361a0bc7ce"
     },
     {
       "path": "data/st01c.msg",
-      "bytes": 1592,
-      "sha256": "73ca66dc38afa2606fbe63ac93c80c7092331603089f3f40343e151e67f5ddc3"
+      "bytes": 1620,
+      "sha256": "498727fdedc066860b66446fbe1d17c35397ecf216ddfe547f22a5252f5af9e3"
     },
     {
       "path": "data/st01d.msg",
-      "bytes": 1268,
-      "sha256": "385136245c6676688ed1b60ca2a5c4b02d8bd7639b017767be8524a594f0f089"
+      "bytes": 1300,
+      "sha256": "45717908826a1086695a47830123a278f57ed678970956b79845b8cea2af0b42"
     },
     {
       "path": "data/st02a.msg",
-      "bytes": 1848,
-      "sha256": "1767b0e5180b3ab910da69fc34e40d6838898915c8252f115b4b95de910ee5cc"
+      "bytes": 1884,
+      "sha256": "d2a6d1988eb584153000066602be3a0d6d6deed6d9fbe32f12e17f321a5f4887"
     },
     {
       "path": "data/st02b.msg",
-      "bytes": 1936,
-      "sha256": "331ad07450fe69b067bd56fce6e7ce1d53477c6f310e72d73eb667be0c1e15c9"
+      "bytes": 1976,
+      "sha256": "ee913ce322605449a5286c4aea339812867e2ea19c9ec626e049734c6de6bc49"
     },
     {
       "path": "data/st02c.msg",
-      "bytes": 2170,
-      "sha256": "0d478a7db438ccbf104b2628c3fef171e864439d647048c2869e66de3d0995d3"
+      "bytes": 2214,
+      "sha256": "75916551942143b98b6a8fce3946880c47064254ccae958b3cc9d89de499ba87"
     },
     {
       "path": "data/st02d.msg",
-      "bytes": 2098,
-      "sha256": "b905b4ee6af95751a6f90b3183eee675edad4b77e92fb95c161cf9d500442e5d"
+      "bytes": 2138,
+      "sha256": "70b637e93ef21725369b8319ce16a4e73ee9263160a4ba2a3da04e1a960bb60a"
     },
     {
       "path": "data/st03a.msg",
-      "bytes": 2264,
-      "sha256": "8aafa42592324ce5d510ee417f0110359c7e5770c71086efa94fe12800694b73"
+      "bytes": 2316,
+      "sha256": "d063c5563e7f6de3382704dbfe3b2b23aee5b114645fa68e9b09a7dc80ef4d12"
     },
     {
       "path": "data/st03b.msg",
-      "bytes": 2662,
-      "sha256": "83f15d67db48b39b6ba7fed0ea760c14c8341162823a4d5c75cf94110f87bda9"
+      "bytes": 2730,
+      "sha256": "028a6e6b733a6d18845ebbe8ae9016f69507ca56cd69f9357354c50a7dd2dcbc"
     },
     {
       "path": "data/st03c.msg",
-      "bytes": 2757,
-      "sha256": "ab81f4120bb7f4341c5fa8e37561d24d63fbae3a1d7d2909f59bc8e951bf13d1"
+      "bytes": 2805,
+      "sha256": "28bb7203a8323f4c80dac499b7aa2f88f86ae2135de70007a753f49b399fa8f4"
     },
     {
       "path": "data/st03d.msg",
-      "bytes": 3004,
-      "sha256": "aff91db3af395d03e02a85c12d52a46ace78356073bcd77921ae505537650179"
+      "bytes": 3064,
+      "sha256": "189015822f4bb58ca17bb2306695fb82044e01a157398c0cf6c2f5cb0680827f"
     },
     {
       "path": "data/st04a.msg",
-      "bytes": 3903,
-      "sha256": "57a0bb4293222873e5c3757d46bd6875af35e5f1988ead5ad8d7ca26dc543de9"
+      "bytes": 3987,
+      "sha256": "92fe971e2cdf11eafd7562f8d0987809ffb00adc438fa229321255b5cb9fd973"
     },
     {
       "path": "data/st04b.msg",
-      "bytes": 3997,
-      "sha256": "ae0e03206b731a584f98a1a2f8eea1c69f9397fb673077ef4cc4872fd31fd40f"
+      "bytes": 4073,
+      "sha256": "38f0c9abde09bfd6af6c90fef099aa38f7dcfaf3f86b9fc6f5998caeaf8ff5d7"
     },
     {
       "path": "data/st04c.msg",
-      "bytes": 4045,
-      "sha256": "da27f43866ea5dc515e047985d6220c069dea8198c9f6b94a14ed3589bf31e2c"
+      "bytes": 4125,
+      "sha256": "6a11294d1912fd6c197def6849095df9a4f9c2f0d0d165cd10e088b1142f5a0e"
     },
     {
       "path": "data/st04d.msg",
-      "bytes": 4814,
-      "sha256": "4b9fba858ef4e2514b023232e6d5d1a3ada5eb5ea624923d7257391dd10c25a5"
+      "bytes": 4906,
+      "sha256": "b08dec6222dd195bdacbfb2d30530c3e80656cb430211c5df4b3f6cec3213837"
     },
     {
       "path": "data/st05a.msg",
-      "bytes": 4375,
-      "sha256": "04f3c3bfc8f7f912fb02559f6fd39e4259787cc220f897a4ea423df114ad99ff"
+      "bytes": 4471,
+      "sha256": "571bb5153ad330f30bf2d363d7bab1a98c44a47adee2c24a12b2449da6e848ac"
     },
     {
       "path": "data/st05b.msg",
-      "bytes": 4686,
-      "sha256": "576becaceda03cb8d30c3333e21f8e93da86ba74ecdc5aa5b61fc86dee0a2141"
+      "bytes": 4774,
+      "sha256": "af92c0462f38794717a23ea54389a53ff224d8a953a2a3386e0500d038bdea06"
     },
     {
       "path": "data/st05c.msg",
-      "bytes": 4569,
-      "sha256": "f80eb22563b6c70dae826d55771f7aa91b061136f52e8e423ea48c717a89e96d"
+      "bytes": 4681,
+      "sha256": "27d814b6a2870364049ce5d26c71a89e3de781f837449ef442e3f8bd2151dc98"
     },
     {
       "path": "data/st05d.msg",
-      "bytes": 4795,
-      "sha256": "76027945d63de1e41bc7ea765281cdc39351a3ea4d543291b8df5c82c83c0879"
+      "bytes": 4891,
+      "sha256": "623d292e4daa57bd89dcd4530e6da6dc8bc908a3a615fc7c113462c9eaefe5a8"
     },
     {
       "path": "data/st06a.msg",
-      "bytes": 4529,
-      "sha256": "9dab3775837a32b28ab60bba3889192dae3eb0ae85a6bb18dcb7ab2f2eedd7df"
+      "bytes": 4605,
+      "sha256": "7a1533be9162880347724ba6da55c1a8b792b133c66aa849b74868f665572dc4"
     },
     {
       "path": "data/st06b.msg",
-      "bytes": 5121,
-      "sha256": "e9ab9482d07a6cd35e7d665bb1cd62205487577424c94c6f12804aa2ec2db81e"
+      "bytes": 5205,
+      "sha256": "75434b3be0432df9dff0653567df718c87825c835b9bf58a5e918b4769babcb3"
     },
     {
       "path": "data/st06c.msg",
-      "bytes": 4889,
-      "sha256": "13523fed6591595e23db0e903c42b0f2cd52a43e3ece7a04b47a285058af4f4c"
+      "bytes": 4957,
+      "sha256": "ceea5f1ec95571ab62fa72057a28adc0ab96826efae69aae85abadfb566af438"
     },
     {
       "path": "data/st06d.msg",
-      "bytes": 4269,
-      "sha256": "3f508f294fa3421714fb038dddca04bd3da4b40addae78e8a9b22c188a566c3a"
+      "bytes": 4357,
+      "sha256": "f026b49af21aabb1784d2fc19dc5aba5f7e3ccc0ce8ae44ab63d5415ace5f5cb"
     },
     {
       "path": "data/st07a.msg",
-      "bytes": 7132,
-      "sha256": "7bb3fbd0a1ace8331120377198bc6baa55e37bb04e394b5273b598ed978c3fc5"
+      "bytes": 7284,
+      "sha256": "731cc5215fd4e7c6067f64a6c14581aafabde743ff8a4e5558559ce75c1e8a43"
     },
     {
       "path": "data/st07b.msg",
-      "bytes": 6923,
-      "sha256": "c38e1c0e5f858fe77013f13cedc537cb879b85affe9cccb91d9c4b9706badeab"
+      "bytes": 7079,
+      "sha256": "e8bef8dde3f30710fdc069c05e9963116448879645c3b454e09c663455c923c3"
     },
     {
       "path": "data/st07c.msg",
-      "bytes": 7374,
-      "sha256": "5a43f0a51ff7d4736ba187de328b27987814a836d642819ed7852dd1c1804ead"
+      "bytes": 7542,
+      "sha256": "8d9500bb2391e230dce4078a78c854f8435bf11f2479680367dfb7047be76df3"
     },
     {
       "path": "data/st07d.msg",
-      "bytes": 7568,
-      "sha256": "c11d4aa0bcdc34411235e73014ac0ea94495a636f10dc733c0f0f4f7964a214d"
+      "bytes": 7716,
+      "sha256": "240306fed03d9d933ac5104d997ed9704094ed31f31b7062df7cb779e353bf9a"
     },
     {
       "path": "data/title/modeselect.png",

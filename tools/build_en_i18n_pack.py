@@ -149,22 +149,29 @@ def for_engine(s: str) -> str:
 
 
 def wrap_dialogue(lines: list[str], columns: int = 74) -> list[str]:
-    """Reflow one speech balloon with word boundaries, keeping at most 2 lines.
+    """Wrap only lines that overflow the renderer's real English glyph budget.
 
-    The original engine has two text positions per dialogue box. thcrap's
-    English lines come from its proportional-width Windows runtime and can be
-    wider than this 1280-wide renderer. At the original 17px font each glyph
-    advances 9px; 74 columns is at most 666px and all 1355 boxes fit in two
-    lines after reflow (asserted by the caller).
+    The native 32px font has a fixed 16px advance. A CP932 single-byte ASCII
+    character therefore occupies 16px; a double-byte glyph occupies 32px, so
+    the conservative width budget is the encoded byte length (max 74 bytes =
+    1184px). Existing thcrap line breaks are kept whenever each line already
+    fits; otherwise that box is reflowed at word boundaries. The engine has
+    only two text positions per box, so the result must still be at most two
+    lines (the caller asserts this for every converted message).
     """
+    def width(value: str) -> int:
+        return len(value.encode("cp932"))
+
+    if all(width(line) <= columns for line in lines):
+        return lines
     text = " ".join(part.strip() for part in lines if part.strip())
     wrapped = []
     current = ""
     for word in text.split():
-        if len(word) > columns:
+        if width(word) > columns:
             raise ValueError(f"dialogue word wider than {columns}: {word!r}")
         candidate = word if not current else current + " " + word
-        if len(candidate) <= columns:
+        if width(candidate) <= columns:
             current = candidate
         else:
             wrapped.append(current)
@@ -527,7 +534,9 @@ def main() -> int:
         "replacedGroups": sum(x["replacedGroups"] for x in msgs.values()),
         "rubyOmitted": sum(x["rubyOmitted"] for x in msgs.values()),
         "dialogueWrapColumns": 74,
-        "dialogueBalloonMaxWidth": 880,
+        "dialogueGlyphAdvancePx": 16,
+        "dialogueHorizontalShiftPx": 350,
+        "dialogueBalloonMaxWidth": 1200,
         "musicEntries": count,
         "musicWarningSource": "thcrap lang_en stringdefs.js: th10 Music Room spoiler 1..5",
         "musicWarningEnglish": music_warning,

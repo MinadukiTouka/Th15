@@ -40,7 +40,7 @@ If any rights holder believes this project infringes their rights, please contac
 - 游戏核心：[Ritosa2333/th15](https://github.com/Ritosa2333/th15) 的 C++ 重写
 - 平台基线：[saekaze/th15-switch](https://github.com/saekaze/th15-switch)（Switch 原生移植）
 - Android 层：SDL2、OpenGL ES 3、Android 音频输出、Java 启动器、Gradle/NDK 打包
-- 当前版本：`1.0.9`（`versionCode 10009`），包名 `com.zun.th15`
+- 当前版本：`1.0.10`（`versionCode 10010`），包名 `com.zun.th15`
 - 官网 / 发布站：<https://minadukitouka.github.io/touka-touhou-droid/>
 - 发布包：[GitHub Releases](https://github.com/MinadukiTouka/Th15/releases)
 
@@ -66,7 +66,7 @@ If any rights holder believes this project infringes their rights, please contac
 - [x] 修复 English 下未解锁音乐警告仍是日文：使用 thcrap `stringdefs.js` 已有的五句英文提示（`th10 Music Room spoiler 1..5`）
 - [x] 修复 English 符卡名不生效：`FontDevice` 的悬空 else 让英文映射从未执行，现已正确分派中文/英文
 - [x] 修复完美无欠续关提示仍日文：合成 `title_item00` 图集，保留原版主菜单并采用英文续关/Yes/No/Save提示；适配英文 `pause_title`
-- [x] 英文对话按单词自动折到≤74列（保持每框≤2行），English 气泡宽度封顶880，避免超出屏幕
+- [x] 英文对话自动折行：原行已放下则保留；按真实32px字体16px/字节宽，超宽行折到≤74字节且每框≤2行；气泡宽度按实测，English锚点右移350px
 - [ ] 英文排版/富文本/ruby 完整适配：当前试验版仅纯文字与兼容图片，见 `localization/en/README.md`
 
 本项目已经通过测试，但任何软件都无法保证没有缺陷；实际使用中仍可能存在尚未探出的 bug，
@@ -182,18 +182,18 @@ If any rights holder believes this project infringes their rights, please contac
 Set-ExecutionPolicy -Scope Process Bypass -Force
 . .\tools\env.ps1
 
-# 公开包：输出 dist\th15-1.0.9-android-apk.apk（没有额外后缀）
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.9
+# 公开包：输出 dist\th15-1.0.10-android-apk.apk（没有额外后缀）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.10
 ```
 
 公开包内置字体和项目已跟踪的汉化差异资源，不内置原版 `th15.dat` / `thbgm.dat`。
-第三方美化归档已获公开分发授权，在本地素材存在时会自动一并内置；`v1.0.9` 公开包已包含。
+第三方美化归档已获公开分发授权，在本地素材存在时会自动一并内置；`v1.0.10` 公开包已包含。
 
 仅作者自用的完整数据测试包使用 `-BundleData`，文件名带 `-full` 后缀：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -BundleData -VersionName 1.0.9
-# dist\th15-1.0.9-android-apk-full.apk
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -BundleData -VersionName 1.0.10
+# dist\th15-1.0.10-android-apk-full.apk
 ```
 
 `-full` 包内含原版基底、BGM 与字体，**仅限个人自用，不得上传或公开分发**。
