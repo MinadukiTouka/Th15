@@ -23,7 +23,7 @@ final class GameDataInstaller {
     private static final String TH15_SHA256 =
             "f3802e71db30f99b86d61b6e98b8325716c5cbae892547c563dded7837862ae7";
     private static final String THBGM_SHA256 =
-            "6bba47e9cb7534c5a3eabc16d3cd2b9cbbee445b2d1dc6e60379ec17c732480a4";
+            "6bba47e9cb7534c5a3eabc16d3cd2b9cbbe445b2d1dc6e60379ec17c732480a4";
 
     interface Progress {
         void update(String name, int percent);

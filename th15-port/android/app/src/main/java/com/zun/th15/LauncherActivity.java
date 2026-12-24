@@ -191,7 +191,12 @@ public class LauncherActivity extends Activity {
         File bgm = new File(dir, "thbgm.dat");
 
         List<String> pending = missingBundled();
-        if (archive.isFile() && pending.isEmpty()) {
+        // Only th15.dat controls whether a public install is playable. A
+        // bundled font may still be waiting for first-start extraction, but it
+        // must not make a successfully imported th15.dat look missing/disable
+        // the Play button. onPlay() extracts pending bundled files before
+        // starting the native activity.
+        if (archive.isFile()) {
             status.setText("已找到 th15.dat");
             status.setTextColor(0xFFB8E6B0);
             play.setEnabled(true);

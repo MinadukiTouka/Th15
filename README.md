@@ -40,7 +40,7 @@ If any rights holder believes this project infringes their rights, please contac
 - 游戏核心：[Ritosa2333/th15](https://github.com/Ritosa2333/th15) 的 C++ 重写
 - 平台基线：[saekaze/th15-switch](https://github.com/saekaze/th15-switch)（Switch 原生移植）
 - Android 层：SDL2、OpenGL ES 3、Android 音频输出、Java 启动器、Gradle/NDK 打包
-- 当前版本：`1.0.2`（`versionCode 10002`），包名 `com.zun.th15`
+- 当前版本：`1.0.3`（`versionCode 10003`），包名 `com.zun.th15`
 - 官网 / 发布站：<https://minadukitouka.github.io/touka-touhou-droid/>
 - 发布包：[GitHub Releases](https://github.com/MinadukiTouka/Th15/releases)
 
@@ -58,6 +58,8 @@ If any rights holder believes this project infringes their rights, please contac
 - [x] 修复灵梦 Bomb 生效期间保存检查点误用 live 动画句柄，导致最终关击破后退回启动页的问题
 - [x] 修复系统文件选择器返回改名/无显示名文件时导入无法识别；官方 DLsite 1.00b 文件可导入
 - [x] 修复美化开启时中文差异贴图覆盖授权美化归档，导致右侧面板与加载图未显示美化的问题
+- [x] 修复 `thbgm.dat` 导入：期望 SHA-256 曾误写成 65 位，导致完全正确的原版文件也校验失败
+- [x] 修复公开包导入 `th15.dat` 后仍显示缺失：内置字体待释放不再阻止已找到的数据启动，首次开始游戏时再释放字体
 - [x] English 试验包：thcrap `lang_en` 的 36 个消息文件、60 个符卡名、17 曲标题/评论与 56 张兼容 PNG
 - [ ] 英文排版/富文本/ruby 完整适配：当前试验版仅纯文字与兼容图片，见 `localization/en/README.md`
 
@@ -171,18 +173,18 @@ If any rights holder believes this project infringes their rights, please contac
 Set-ExecutionPolicy -Scope Process Bypass -Force
 . .\tools\env.ps1
 
-# 公开包：输出 dist\th15-1.0.2-android-apk.apk（没有额外后缀）
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.2
+# 公开包：输出 dist\th15-1.0.3-android-apk.apk（没有额外后缀）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.0.3
 ```
 
 公开包内置字体和项目已跟踪的汉化差异资源，不内置原版 `th15.dat` / `thbgm.dat`。
-第三方美化归档已获公开分发授权，在本地素材存在时会自动一并内置；`v1.0.2` 公开包已包含。
+第三方美化归档已获公开分发授权，在本地素材存在时会自动一并内置；`v1.0.3` 公开包已包含。
 
 仅作者自用的完整数据测试包使用 `-BundleData`，文件名带 `-full` 后缀：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -BundleData -VersionName 1.0.2
-# dist\th15-1.0.2-android-apk-full.apk
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -BundleData -VersionName 1.0.3
+# dist\th15-1.0.3-android-apk-full.apk
 ```
 
 `-full` 包内含原版基底、BGM 与字体，**仅限个人自用，不得上传或公开分发**。
