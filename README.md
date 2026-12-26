@@ -40,7 +40,7 @@ If any rights holder believes this project infringes their rights, please contac
 - 游戏核心：[Ritosa2333/th15](https://github.com/Ritosa2333/th15) 的 C++ 重写
 - 平台基线：[saekaze/th15-switch](https://github.com/saekaze/th15-switch)（Switch 原生移植）
 - Android 层：SDL2、OpenGL ES 3、Android 音频输出、Java 启动器、Gradle/NDK 打包
-- 当前公开版本：`1.1.0`（`versionCode 10100`），包名 `com.zun.th15`；已安装到荣耀 JDY-AN00 Android14 真机。OnePlus 上最后安装的仍是 `1.0.10`。
+- 当前公开版本：`1.1.1`（`versionCode 10101`），包名 `com.zun.th15`。v1.1.1公开包已本地构建（当前无设备连接，未安装）；OnePlus已安装v1.1.0 full，荣耀JDY-AN00已安装v1.1.0公开版并验证。
 - 官网 / 发布站：<https://minadukitouka.github.io/touka-touhou-droid/>
 - 发布包：[GitHub Releases](https://github.com/MinadukiTouka/Th15/releases)
 
@@ -72,6 +72,7 @@ If any rights holder believes this project infringes their rights, please contac
 - [x] v1.1.0 运行时优化候选已编译进包：预分批三角形合并、只清扫黑边、舞台可见性矩阵代数提升；仍需同场景A/B量化收益
 - [x] v1.1.0 最终公开包构建并安装到荣耀JDY-AN00：Gradle/NDK成功，版本码实际10100；真机日志中位60.3fps、无fatal；Launcher补竖屏锁
 - [x] 荣耀公有目录 `/sdcard/我的文件/` 已放原版 `th15.dat`/`thbgm.dat`，SHA-256与本地一致
+- [x] v1.1.1 修复高刷新率手机强制每vsync至少1 tick导致>60fps/加速：允许0 tick、保留有符号余量保持长期60Hz；公开包已构建，未推GitHub
 - [ ] 英文排版/富文本/ruby 完整适配：当前试验版仅纯文字与兼容图片，见 `localization/en/README.md`
 
 本项目已经通过测试，但任何软件都无法保证没有缺陷；实际使用中仍可能存在尚未探出的 bug，
@@ -189,8 +190,8 @@ If any rights holder believes this project infringes their rights, please contac
 Set-ExecutionPolicy -Scope Process Bypass -Force
 . .\tools\env.ps1
 
-# 已构建 v1.1.0 公开包；输出 dist\th15-1.1.0-android-apk.apk
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.1.0
+# 已构建 v1.1.1 公开包；输出 dist\th15-1.1.1-android-apk.apk
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -VersionName 1.1.1
 ```
 
 公开包内置字体和项目已跟踪的汉化差异资源，不内置原版 `th15.dat` / `thbgm.dat`。

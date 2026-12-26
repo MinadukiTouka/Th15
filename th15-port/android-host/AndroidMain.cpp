@@ -275,11 +275,14 @@ int main(int argc,char** argv){
     host::log("th15-android: beautification requested=%d",host::beautification_enabled()?1:0);
     if(!host::exists(host::paths().data_file("th15.dat"))){fatal("th15.dat not found");return 1;}
     if(!start()){fatal(app?app->failure:"start-up failed");return 1;}
-    // Vsync paces the loop at the panel's 60 Hz: one game tick per swap.
-    // Measured time only adds catch-up ticks after a real stall (bounded to
-    // 4 like upstream FrameCadence), so vsync jitter never drops a frame.
+    // Vsync only paces our callbacks to the panel (60/90/120/144 Hz); it does
+    // not guarantee that the panel is running at 60 Hz. Keep the game's fixed
+    // 60 Hz logic on time independently: an 8.3 ms or 11.1 ms callback yields
+    // zero ticks, accumulates signed phase, and later callbacks advance ticks
+    // so the long-run rate stays exactly 60 Hz. Never force at least one tick
+    // per callback: that made high-refresh phones run faster than 60 Hz.
     constexpr double interval=touhou::sdl::FrameCadence::interval;
-    double debt=0,previous=host::seconds();bool running=true,ok=true,foreground=true;
+    double accumulator=0,previous=host::seconds();bool running=true,ok=true,foreground=true;
     presentation_start=previous;
     while(running&&ok
 #ifdef __SWITCH__
@@ -290,13 +293,22 @@ int main(int argc,char** argv){
             if(e.type==SDL_QUIT)running=false;
             else if(e.type==SDL_FINGERDOWN||e.type==SDL_FINGERUP||e.type==SDL_FINGERMOTION)touch_event(e);
             else if(e.type==SDL_APP_WILLENTERBACKGROUND){foreground=false;clear_inputs();if(app)app->audio_device.suspend(true);}
-            else if(e.type==SDL_APP_DIDENTERFOREGROUND){foreground=true;clear_inputs();previous=host::seconds();debt=0;if(app)app->audio_device.suspend(false);}
+            else if(e.type==SDL_APP_DIDENTERFOREGROUND){foreground=true;clear_inputs();previous=host::seconds();accumulator=0;if(app)app->audio_device.suspend(false);}
             else if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_FOCUS_LOST)clear_inputs();
         }
         if(!foreground){SDL_Delay(16);continue;}
-        const double now=host::seconds();debt+=std::clamp(now-previous,0.,.1);previous=now;
-        u32 ticks=u32(std::floor((debt+interval*.5)/interval));ticks=std::min(4u,std::max(ticks,1u));
-        debt=std::clamp(debt-ticks*interval,-interval*.5,.1);
+        const double now=host::seconds(),delta=std::clamp(now-previous,0.,.1);previous=now;
+        // Allow zero ticks on faster panels; round to the nearest 60 Hz tick
+        // and keep the signed phase remainder. Clamping the negative remainder
+        // to zero (as a plain nonnegative accumulator does) loses time at
+        // 144/165 Hz and produces 72/66 ticks per second. The bounded signed
+        // debt preserves the average at every refresh rate, including jitter.
+        // If no tick is due, keep the previous frame on screen: do not run
+        // app->step or force an extra swap/presentation.
+        accumulator+=delta;
+        u32 ticks=u32(std::floor((accumulator+interval*.5)/interval));ticks=std::min(4u,ticks);
+        accumulator=std::clamp(accumulator-ticks*interval,-interval*.5,.1);
+        if(!ticks)continue;
         app->graphics.backend.defer=true;u32 completed=0;
         for(u32 n=0;n<ticks&&ok;++n){ok=sample_and_tick();++completed;if(app->exiting)break;}
         if(ok&&snapshot_requested){snapshot_requested=false;snapshot();}
