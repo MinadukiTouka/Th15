@@ -52,6 +52,10 @@ std::atomic<u32> overlay_actions{0};
 // enables "both control schemes together". Fixed Java Esc/menu buttons are
 // unaffected: their native escape pulses are still sampled while disabled.
 std::atomic<bool> legacy_touch_enabled{true};
+// When both touch schemes are on and the on-screen Z button is shown, fingers
+// on the SDL surface may still drag and second-finger focus, but must not
+// auto-fire. Screen Z supplies shooting; its overlay bit is independent.
+std::atomic<bool> legacy_touch_autofire_enabled{true};
 bool legacy_touch_was_enabled=true;
 // While the Android port menu is open it owns input and pauses the game host.
 std::atomic<bool> port_menu_active{false};
@@ -150,7 +154,8 @@ bool sample_and_tick(){
         legacy_touch_was_enabled=legacy;
     }
     gestures.enabled=legacy;
-    const bool firing=legacy&&(!fingers.empty()||host::seconds()<fire_until);
+    const bool firing=legacy&&legacy_touch_autofire_enabled.load()
+        &&(!fingers.empty()||host::seconds()<fire_until);
     gestures.controls(firing,legacy&&fingers.size()>1,bomb_serial,escape_serial,0,0);
     gestures.unlimited=cheat_move;
     const PadInput pad=read_pad();
@@ -222,6 +227,7 @@ void set_cheat_move(bool on){cheat_move=on;}
 void set_hardware_actions(u32 mask){hardware_actions.store(mask);}
 void set_overlay_actions(u32 mask){overlay_actions.store(mask);}
 void set_touch_gestures_enabled(bool enabled){legacy_touch_enabled.store(enabled);}
+void set_touch_autofire_enabled(bool enabled){legacy_touch_autofire_enabled.store(enabled);}
 void set_port_menu_active(bool on){port_menu_active.store(on);}
 void set_beautification(bool enabled){
     host::set_beautification_enabled(enabled);
@@ -297,6 +303,9 @@ extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetOverla
 }
 extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetTouchGesturesEnabled(JNIEnv*,jclass,jboolean enabled){
     th15::sdl::set_touch_gestures_enabled(enabled!=JNI_FALSE);
+}
+extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetTouchAutoFireEnabled(JNIEnv*,jclass,jboolean enabled){
+    th15::sdl::set_touch_autofire_enabled(enabled!=JNI_FALSE);
 }
 extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetPortMenuActive(JNIEnv*,jclass,jboolean on){
     th15::sdl::set_port_menu_active(on!=JNI_FALSE);

@@ -76,6 +76,7 @@ public class GameActivity extends SDLActivity {
     private static native void nativeSetHardwareActions(int mask);
     private static native void nativeSetOverlayActions(int mask);
     private static native void nativeSetTouchGesturesEnabled(boolean enabled);
+    private static native void nativeSetTouchAutoFireEnabled(boolean enabled);
     private static native void nativeSetPortMenuActive(boolean active);
 
     private static void tapEsc() {
@@ -118,8 +119,12 @@ public class GameActivity extends SDLActivity {
     private void pushTouchGestureMode() {
         boolean legacy = touchButtons == null || !touchButtons.isEnabled()
                 || touchButtons.bothSchemesEnabled();
+        boolean gestureAutoFire = touchButtons == null || !(touchButtons.isEnabled()
+                && touchButtons.bothSchemesEnabled()
+                && touchButtons.control(TouchButtons.Z_SHOT).visible);
         try {
             nativeSetTouchGesturesEnabled(legacy);
+            nativeSetTouchAutoFireEnabled(gestureAutoFire);
         } catch (Throwable ignored) {
         }
     }
@@ -519,6 +524,7 @@ public class GameActivity extends SDLActivity {
         addMenuButton(panel, t.touchReset, false, () -> {
             touchButtons.resetLayout();
             touchButtons.save();
+            pushTouchGestureMode();
             syncTouchOverlay();
             showTouchSettingsDialog();
         });
@@ -530,6 +536,7 @@ public class GameActivity extends SDLActivity {
                     () -> {
                         touchButtons.toggleVisible(index);
                         touchButtons.save();
+                        pushTouchGestureMode();
                         syncTouchOverlay();
                         showTouchSettingsDialog();
                     });
@@ -768,6 +775,7 @@ public class GameActivity extends SDLActivity {
             default: return;
         }
         touchButtons.save();
+        pushTouchGestureMode();
         touchOverlay.invalidate();
         updateTouchEditorStatus();
     }

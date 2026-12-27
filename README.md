@@ -40,7 +40,7 @@ If any rights holder believes this project infringes their rights, please contac
 - 游戏核心：[Ritosa2333/th15](https://github.com/Ritosa2333/th15) 的 C++ 重写
 - 平台基线：[saekaze/th15-switch](https://github.com/saekaze/th15-switch)（Switch 原生移植）
 - Android 层：SDL2、OpenGL ES 3、Android 音频输出、Java 启动器、Gradle/NDK 打包
-- 当前版本：`1.2.0`（`versionCode 10200`，公开包与 full 已重建；含默认关闭的“同时启用两种操纵方案”的最终full `36658f8c…` 已于14:13覆盖安装OnePlus，**未推送**）。新增≡菜单键移植菜单、实体硬件按键一对一映射，以及默认关闭的屏幕触屏按键布局编辑。最新GitHub Release仍是`v1.1.0`。包名 `com.zun.th15`。
+- 当前版本：`1.2.0`（`versionCode 10200`，公开包与 full 已重建含“两方案共存且Z显示时禁手势自动射击”，最新full `78259ad1…` 待设备上线安装；OnePlus最后装的是上一版 `36658f8c…`，**未推送**）。新增≡菜单键移植菜单、实体硬件按键一对一映射，以及默认关闭的屏幕触屏按键布局编辑。最新GitHub Release仍是`v1.1.0`。包名 `com.zun.th15`。
 - 官网 / 发布站：<https://minadukitouka.github.io/touka-touhou-droid/>
 - 发布包：[GitHub Releases](https://github.com/MinadukiTouka/Th15/releases)
 
@@ -95,6 +95,7 @@ If any rights holder believes this project infringes their rights, please contac
 - **自定义实体按键（v1.2.0 源码）**：菜单→实体按键映射→选动作→按物理键捕获；支持音量键、外接键盘、手柄按键，一对一保存于本机；Esc/返回/Home/电源等保留键除外
 - **可自定义屏幕触屏按键（v1.2.0 已按TH10同步）**：默认关闭，仅菜单→屏幕触屏按键…可手动开启；六控件标签即键名 `Z/B/Shift/摇杆/Enter/跳过`，默认显示Z、B、Shift、摇杆。摇杆不画文字、30%死区、拖动产生八向位；编辑选中框所有控件统一为启动器标题色`#FFF6D9`。可拖动/调大小透明度/显隐/恢复默认，保存在本机
 - **同时启用两种操纵方案（v1.2.0 已构建，默认关闭）**：触屏设置页按钮带关闭/开启状态。总开关开且该项关时，原TH15触屏手势（任意处拖动射击/第二指Focus/黑边Bomb）被隔离，只剩屏幕按钮与固定Esc/菜单键；按钮开启后才恢复两套共存。键盘、硬件映射和屏幕按钮的输入不受影响
+- **Z 显示时禁手势自动射击（v1.2.0 最新源码/已构建）**：仅当触屏按键总开关开、同时启用两方案、Z键当前显示三者同时成立时，SDL表面的手指仍可拖动移动/第二指Focus，但不再自动射击；屏幕Z键仍是显式射击源。Z隐藏/共存关闭/总开关关闭时恢复原行为
 - **作弊移动**：启动器开关，默认关闭；开启后自机移动不受每帧速度上限约束
 - **帧率**：游戏逻辑固定 60 Hz，启动后请求面板的 60 Hz 显示模式
 

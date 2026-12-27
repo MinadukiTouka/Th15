@@ -21,6 +21,7 @@ import android.content.SharedPreferences;
  */
 final class TouchButtons {
     static final int COUNT = 6;
+    static final int Z_SHOT = 0;
     static final int JOYSTICK = 3;
     static final int[] ACTION_MASKS = {
             0x00001, // Shot    -> Z
