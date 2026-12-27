@@ -202,12 +202,12 @@ final class TouchButtonOverlay extends View {
                 alpha = c.visible ? Math.max(alpha, 140) : Math.max(72, Math.round(alpha * 0.42f));
             }
             boolean pressed = !editMode && isPressed(i);
-            int fillColor = pressed ? Color.rgb(180, 92, 36) : Color.rgb(16, 28, 48);
+            int fillColor = pressed ? Color.rgb(255, 120, 160) : Color.rgb(24, 24, 32);
             fill.setColor(Color.argb(Math.round(alpha * (pressed ? 0.86f : 0.58f)),
                     Color.red(fillColor), Color.green(fillColor), Color.blue(fillColor)));
             canvas.drawCircle(cx, cy, r, fill);
             if (editMode && selectedIndex == i) {
-                stroke.setColor(Color.rgb(138, 180, 248));
+                stroke.setColor(Color.rgb(255, 120, 160));
                 stroke.setStrokeWidth(3f * density);
             } else {
                 stroke.setColor(Color.argb(alpha, 255, 244, 220));

@@ -30,6 +30,7 @@ final class UiText {
     final String touchSmaller, touchLarger, touchToggle, touchLessOpaque, touchMoreOpaque, touchDone;
     final String touchSelectedFormat, touchShown, touchHidden;
     final String[] touchActions;
+    final String portPaused, portFooter, menuBack;
     final String hardwareMenu, hardwareTitle, hardwareHelp;
     final String capturePrompt, unboundKey, clearBindings;
     final String[] hardwareActions;
@@ -103,6 +104,9 @@ final class UiText {
         touchShown = b.touchShown;
         touchHidden = b.touchHidden;
         touchActions = b.touchActions;
+        portPaused = b.portPaused;
+        portFooter = b.portFooter;
+        menuBack = b.menuBack;
         hardwareMenu = b.hardwareMenu;
         hardwareTitle = b.hardwareTitle;
         hardwareHelp = b.hardwareHelp;
@@ -135,6 +139,7 @@ final class UiText {
         String touchSmaller, touchLarger, touchToggle, touchLessOpaque, touchMoreOpaque, touchDone;
         String touchSelectedFormat, touchShown, touchHidden;
         String[] touchActions;
+        String portPaused, portFooter, menuBack;
         String hardwareMenu, hardwareTitle, hardwareHelp;
         String capturePrompt, unboundKey, clearBindings;
         String[] hardwareActions;
@@ -199,6 +204,9 @@ final class UiText {
             touchShown = shown; touchHidden = hidden; touchActions = actions;
             return this;
         }
+        Builder menuHints(String paused, String footer, String back) {
+            portPaused = paused; portFooter = footer; menuBack = back; return this;
+        }
         Builder portMenu(String title, String resume, String menu, String hardwareTitleText,
                          String help, String capture, String unbound, String clear,
                          String... actions) {
@@ -255,6 +263,7 @@ final class UiText {
                     "已选：%s · %d dp · %d%% · %s", "显示", "隐藏",
                     "射击", "Bomb（灵击）", "低速（Focus）", "暂停／返回",
                     "上", "下", "左", "右", "确认（Enter）", "跳过对话")
+            .menuHints("游戏已暂停", "Esc / 返回键：返回上一级", "返回")
             .build();
 
     static final UiText EN = new Builder()
@@ -296,6 +305,7 @@ final class UiText {
                     "Selected: %s · %d dp · %d%% · %s", "Shown", "Hidden",
                     "Shot", "Bomb", "Focus", "Pause",
                     "Up", "Down", "Left", "Right", "Confirm", "Skip dialogue")
+            .menuHints("Game paused", "Esc / Back: go back", "Back")
             .build();
 
     static final UiText JA = new Builder()
@@ -339,6 +349,7 @@ final class UiText {
                     "選択：%s・%d dp・%d%%・%s", "表示", "非表示",
                     "ショット", "ボム", "低速", "ポーズ",
                     "上", "下", "左", "右", "決定", "スキップ")
+            .menuHints("ゲームは一時停止中", "Esc / 戻る：一つ戻る", "戻る")
             .build();
 
     static final UiText RU = new Builder()
@@ -386,6 +397,7 @@ final class UiText {
                     "Выбрано: %s · %d dp · %d%% · %s", "Показана", "Скрыта",
                     "Выстрел", "Бомба", "Фокус", "Пауза",
                     "Вверх", "Вниз", "Влево", "Вправо", "Подтвердить", "Пропуск")
+            .menuHints("Игра приостановлена", "Esc / Назад: вернуться", "Назад")
             .build();
 
     static final UiText ES = new Builder()
@@ -433,6 +445,7 @@ final class UiText {
                     "Elegido: %s · %d dp · %d%% · %s", "Visible", "Oculto",
                     "Disparo", "Bomba", "Enfoque", "Pausa",
                     "Arriba", "Abajo", "Izquierda", "Derecha", "Confirmar", "Saltar diálogo")
+            .menuHints("Juego en pausa", "Esc / Atrás: volver", "Atrás")
             .build();
 
     static final UiText PT = new Builder()
@@ -482,5 +495,6 @@ final class UiText {
                     "Selecionado: %s · %d dp · %d%% · %s", "Visível", "Oculto",
                     "Tiro", "Bomba", "Foco", "Pausa",
                     "Cima", "Baixo", "Esquerda", "Direita", "Confirmar", "Pular diálogo")
+            .menuHints("Jogo pausado", "Esc / Voltar: voltar", "Voltar")
             .build();
 }

@@ -70,6 +70,7 @@ final class HardwareKeys {
             case KeyEvent.KEYCODE_POWER:
             case KeyEvent.KEYCODE_APP_SWITCH:
             case KeyEvent.KEYCODE_ESCAPE:
+            case KeyEvent.KEYCODE_MENU:
                 return false;
             default:
                 return true;

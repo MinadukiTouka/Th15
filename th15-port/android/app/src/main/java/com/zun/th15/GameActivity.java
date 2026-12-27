@@ -1,7 +1,8 @@
 package com.zun.th15;
 
-import android.app.AlertDialog;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -14,8 +15,10 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -35,6 +38,19 @@ import java.util.Set;
  * in android-host/AndroidMain.cpp, matching TH10's control scheme.
  */
 public class GameActivity extends SDLActivity {
+    private static final int MENU_PAGE_MAIN = 0, MENU_PAGE_HARDWARE = 1, MENU_PAGE_TOUCH = 2;
+    // Exact egui 0.37 Visuals::dark() values used by TH08 portmenu.rs.
+    private static final int EGUI_WINDOW = 0xFF1B1B1B;   // Color32::from_gray(27)
+    private static final int EGUI_BORDER = 0xFF3C3C3C;   // window_stroke gray(60)
+    private static final int EGUI_TEXT = 0xFF8C8C8C;     // noninteractive.fg gray(140)
+    private static final int EGUI_WEAK = 0xFF545454;     // text * weak_text_alpha 0.6
+    private static final int EGUI_STRONG = 0xFFFFFFFF;   // active.fg
+    private static final int EGUI_BUTTON = 0xFF323232;   // inactive.weak_bg_fill gray(50)
+    private static final int EGUI_BUTTON_HOVER = 0xFF404040; // hovered.weak_bg_fill gray(64)
+    private static final int EGUI_BUTTON_ACTIVE = 0xFF282828; // active.weak_bg_fill gray(40)
+    private static final int EGUI_BUTTON_TEXT = 0xFFD7D7D7; // inactive.fg gray(215)
+    private static final int EGUI_BUTTON_HOVER_TEXT = 0xFFF5F5F5; // hovered.fg gray(245)
+    private static final int EGUI_BUTTON_STROKE = 0xFF969696; // hovered.bg_stroke gray(150)
     private LinearLayout overlay;
     private int appliedLanguage = -1;
     private boolean appliedBeautification;
@@ -45,19 +61,12 @@ public class GameActivity extends SDLActivity {
     private boolean touchEditing;
     private LinearLayout touchEditPanel;
     private TextView touchEditStatus;
-    private final Handler uiHandler = new Handler(Looper.getMainLooper());
-    private AlertDialog portMenuDialog;
+    private View portMenuView;
+    private int portMenuPage = MENU_PAGE_MAIN;
     private boolean portMenuActive;
     private int captureAction;
     private View capturePanel;
     private int swallowedHardwareKey;
-    private boolean hardwareEscDown;
-    private boolean hardwareEscLongFired;
-    private final Runnable hardwareEscLongPress = () -> {
-        if (!hardwareEscDown || hardwareEscLongFired || portMenuActive) return;
-        hardwareEscLongFired = true;
-        openPortMenu();
-    };
 
     private static native void nativeTapEsc();
     private static native void nativeSetBeautification(boolean enabled);
@@ -161,8 +170,7 @@ public class GameActivity extends SDLActivity {
             return;
         }
         if (portMenuActive) {
-            if (portMenuDialog != null) portMenuDialog.cancel();
-            else closePortMenu();
+            handlePortMenuBack();
             return;
         }
         tapEsc();
@@ -172,12 +180,6 @@ public class GameActivity extends SDLActivity {
     protected void onPause() {
         closePortMenu();
         super.onPause();
-    }
-
-    @Override
-    protected void onDestroy() {
-        uiHandler.removeCallbacks(hardwareEscLongPress);
-        super.onDestroy();
     }
 
     @Override
@@ -193,8 +195,8 @@ public class GameActivity extends SDLActivity {
      * Physical keys are captured before SDL sees them. Mapped volume/keyboard/
      * gamepad buttons become native game action bits and are consumed here;
      * unmapped keys (including normal volume control) keep their system path.
-     * A physical Esc short press still taps Esc, while holding it 600 ms opens
-     * the same port menu as the on-screen Esc button (TH08's threshold).
+     * Esc is only Esc (no long-press menu). Only the dedicated Menu key opens
+     * the port menu: Android KEYCODE_MENU here, the on-screen ≡ button directly.
      */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
@@ -218,41 +220,23 @@ public class GameActivity extends SDLActivity {
             if (action == KeyEvent.ACTION_UP) swallowedHardwareKey = 0;
             return true;
         }
-        // The same Esc press that held long enough to open the menu must not
-        // close that menu when the finger/key is finally released.
-        if (code == KeyEvent.KEYCODE_ESCAPE && hardwareEscLongFired) {
+        if (code == KeyEvent.KEYCODE_MENU) {
             if (action == KeyEvent.ACTION_UP) {
-                hardwareEscDown = false;
-                hardwareEscLongFired = false;
+                if (portMenuActive) handlePortMenuBack();
+                else openPortMenu();
             }
             return true;
         }
         if (portMenuActive) {
             if (code == KeyEvent.KEYCODE_ESCAPE) {
-                if (action == KeyEvent.ACTION_UP) {
-                    if (touchEditing) finishTouchLayoutEdit();
-                    else if (portMenuDialog != null) portMenuDialog.cancel();
-                    else closePortMenu();
-                }
+                if (action == KeyEvent.ACTION_UP) handlePortMenuBack();
                 return true;
             }
             if (hardwareKeys != null && hardwareKeys.actionFor(code) != 0) return true;
             return super.dispatchKeyEvent(event);
         }
         if (code == KeyEvent.KEYCODE_ESCAPE) {
-            if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0 && hardwareEscDown) {
-                return true;
-            }
-            if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
-                hardwareEscDown = true;
-                hardwareEscLongFired = false;
-                uiHandler.postDelayed(hardwareEscLongPress, 600);
-            } else if (action == KeyEvent.ACTION_UP && hardwareEscDown) {
-                uiHandler.removeCallbacks(hardwareEscLongPress);
-                hardwareEscDown = false;
-                if (!hardwareEscLongFired) tapEsc();
-                hardwareEscLongFired = false;
-            }
+            if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) tapEsc();
             return true;
         }
         if (hardwareKeys != null) {
@@ -279,9 +263,6 @@ public class GameActivity extends SDLActivity {
             releaseTouchState();
             if (overlay != null) overlay.setVisibility(View.GONE);
         } else {
-            uiHandler.removeCallbacks(hardwareEscLongPress);
-            hardwareEscDown = false;
-            hardwareEscLongFired = false;
             clearHardwareState();
             if (touchEditing && touchButtons != null) touchButtons.save();
             touchEditing = false;
@@ -313,14 +294,242 @@ public class GameActivity extends SDLActivity {
         pushOverlayMask(0);
     }
 
-    private void installPortDialog(AlertDialog dialog) {
-        portMenuDialog = dialog;
-        dialog.setOnDismissListener(d -> {
-            if (portMenuDialog != d) return;
-            portMenuDialog = null;
-            if (captureAction == 0 && capturePanel == null) setPortMenuActive(false);
+    private void removePortMenuView() {
+        if (portMenuView == null) return;
+        ViewGroup parent = (ViewGroup) portMenuView.getParent();
+        if (parent != null) parent.removeView(portMenuView);
+        portMenuView = null;
+    }
+
+    private float eguiScale() {
+        android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+        return Math.max(0.5f, Math.min(m.widthPixels / 640f, m.heightPixels / 480f));
+    }
+
+    private int eguiPx(float points) { return Math.round(points * eguiScale()); }
+
+    /**
+     * ecolor/egui 0.37 DefaultStyle for an enabled button:
+     * inactive weak_bg_fill gray(50), hovered gray(64)+stroke gray(150),
+     * active gray(40)+white 1pt stroke, radius 6pt. "Strong" only changes
+     * text to white; other button text is gray(215). No pink accent here.
+     */
+    private Drawable menuButtonBackground() {
+        float radius = 6f * eguiScale();
+        GradientDrawable normal = new GradientDrawable();
+        normal.setColor(EGUI_BUTTON);
+        normal.setCornerRadius(radius);
+        normal.setStroke(0, 0x00000000);
+        GradientDrawable hover = new GradientDrawable();
+        hover.setColor(EGUI_BUTTON_HOVER);
+        hover.setCornerRadius(radius);
+        hover.setStroke(Math.max(1, eguiPx(1f)), EGUI_BUTTON_STROKE);
+        GradientDrawable active = new GradientDrawable();
+        active.setColor(EGUI_BUTTON_ACTIVE);
+        active.setCornerRadius(radius);
+        active.setStroke(Math.max(1,eguiPx(1f)), EGUI_STRONG);
+        StateListDrawable states = new StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_pressed}, active);
+        states.addState(new int[]{android.R.attr.state_focused}, hover);
+        states.addState(new int[]{}, normal);
+        return states;
+    }
+
+    /** egui Label at a source-level point size, in its normal gray-140 text color. */
+    private void addMenuLabel(LinearLayout panel, String value, float points, int color,
+                              int gravity, float topPoints) {
+        TextView label = new TextView(this);
+        label.setText(value);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_PX, points * eguiScale());
+        label.setTextColor(color);
+        label.setGravity(gravity);
+        label.setIncludeFontPadding(false);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = eguiPx(topPoints);
+        panel.addView(label, lp);
+    }
+
+    /** egui::Button: content-sized, 13pt text, 8x2pt padding, minimum 20pt high. */
+    private Button addMenuButton(LinearLayout panel, String label, boolean strong, Runnable action) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setAllCaps(false);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_PX, 13f * eguiScale());
+        button.setTextColor(new android.content.res.ColorStateList(
+                new int[][]{ {android.R.attr.state_pressed}, {android.R.attr.state_focused}, {} },
+                new int[]{EGUI_STRONG, EGUI_BUTTON_HOVER_TEXT, strong ? EGUI_STRONG : EGUI_BUTTON_TEXT}));
+        button.setTypeface(android.graphics.Typeface.DEFAULT);
+        button.setGravity(Gravity.CENTER);
+        button.setIncludeFontPadding(false);
+        button.setPadding(eguiPx(8f), eguiPx(2f), eguiPx(8f), eguiPx(2f));
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setMinHeight(eguiPx(20f));
+        button.setMinimumHeight(eguiPx(20f));
+        button.setElevation(0f);
+        button.setBackground(menuButtonBackground());
+        button.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        button.setLayoutParams(lp);
+        panel.addView(button);
+        return button;
+    }
+
+    private void addMenuSpacer(LinearLayout panel, float points) {
+        View spacer = new View(this);
+        panel.addView(spacer, new LinearLayout.LayoutParams(1, eguiPx(points)));
+    }
+
+    /**
+     * TH08 portmenu.rs builds an egui::Area anchored CENTER_CENTER on a black
+     * alpha-150 dim, containing Frame::popup + inner_margin(16), then
+     * ui.vertical_centered. The popup uses egui's stock dark visuals, measured
+     * here in egui points against TH08's 640x480 zoom basis rather than looking
+     * like the pink touch-control painter used elsewhere in TH08.
+     */
+    private void showPortMenuPage(int page) {
+        portMenuPage = page;
+        removePortMenuView();
+        final UiText t = menuText();
+        final float scale = eguiScale();
+        FrameLayout scrim = new FrameLayout(this);
+        scrim.setBackgroundColor(0x96000000); // Color32::from_black_alpha(150)
+        scrim.setClickable(true);
+        scrim.setOnClickListener(v -> { });
+        ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER_HORIZONTAL);
+        panel.setPadding(eguiPx(16f), eguiPx(16f), eguiPx(16f), eguiPx(16f));
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(EGUI_WINDOW);
+        background.setCornerRadius(6f * scale);
+        background.setStroke(Math.max(1, eguiPx(1f)), EGUI_BORDER);
+        panel.setBackground(background);
+        panel.setElevation(eguiPx(8f));
+        scroll.setClipChildren(false);
+        scroll.addView(panel, new ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+        float logicalWidth = page == MENU_PAGE_MAIN ? 210f : 310f;
+        int panelWidth = Math.min(Math.round(logicalWidth * scale),
+                getResources().getDisplayMetrics().widthPixels - eguiPx(16f));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                panelWidth, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        scrim.addView(scroll, lp);
+
+        if (page == MENU_PAGE_MAIN) populateMainMenu(panel, t);
+        else if (page == MENU_PAGE_HARDWARE) populateHardwareMenu(panel, t);
+        else populateTouchMenu(panel, t);
+
+        portMenuView = scrim;
+        mLayout.addView(scrim, new RelativeLayout.LayoutParams(
+                RelativeLayout.LayoutParams.MATCH_PARENT, RelativeLayout.LayoutParams.MATCH_PARENT));
+        scrim.bringToFront();
+    }
+
+    private void populateMainMenu(LinearLayout panel, UiText t) {
+        // TH08 menu_ui: heading / add_space4 / weak paused / add_space12 /
+        // strong "  resume  " / add_space4 / feature button(s) / add_space4 /
+        // small weak key-back hint / ... / small weak version line.
+        addMenuLabel(panel, t.portMenuTitle, 18f, EGUI_TEXT, Gravity.CENTER, 0f);
+        addMenuSpacer(panel, 4f);
+        addMenuLabel(panel, t.portPaused, 13f, EGUI_WEAK, Gravity.CENTER, 0f);
+        addMenuSpacer(panel, 12f);
+        addMenuButton(panel, "  " + t.resumeGame + "  ", true, this::closePortMenu);
+        addMenuSpacer(panel, 4f);
+        addMenuButton(panel, t.hardwareMenu, false, this::showHardwareBindingsDialog);
+        addMenuSpacer(panel, 4f);
+        addMenuButton(panel, t.touchMenu, false, this::showTouchSettingsDialog);
+        addMenuSpacer(panel, 4f);
+        addMenuLabel(panel, t.portFooter, 9f, EGUI_WEAK, Gravity.CENTER, 0f);
+        addMenuSpacer(panel, 8f);
+        addMenuLabel(panel, "v1.2.0 (release)", 9f, EGUI_WEAK, Gravity.CENTER, 0f);
+    }
+
+    private void populateHardwareMenu(LinearLayout panel, UiText t) {
+        addMenuLabel(panel, t.hardwareTitle, 18f, EGUI_TEXT, Gravity.CENTER, 0f);
+        addMenuSpacer(panel, 4f);
+        addMenuLabel(panel, t.hardwareHelp, 13f, EGUI_TEXT, Gravity.CENTER, 0f);
+        addMenuSpacer(panel, 12f);
+        for (int i = 0; i < HardwareKeys.ACTION_MASKS.length; i++) {
+            final int action = HardwareKeys.ACTION_MASKS[i];
+            int keyCode = hardwareKeys.keyForAction(action);
+            String keyName = keyCode == 0 ? t.unboundKey : HardwareKeys.keyName(keyCode);
+            addMenuButton(panel, t.hardwareActions[i] + "  ·  " + keyName,
+                    false, () -> beginCapture(action));
+            addMenuSpacer(panel, 3f);
+        }
+        addMenuSpacer(panel, 7f);
+        addMenuButton(panel, t.clearBindings, false, () -> {
+            hardwareKeys.clear();
+            clearHardwareState();
+            showHardwareBindingsDialog();
         });
-        dialog.show();
+        addMenuSpacer(panel, 4f);
+        addMenuButton(panel, t.menuBack, false, this::showPortMainMenu);
+        addMenuSpacer(panel, 4f);
+        addMenuLabel(panel, t.portFooter, 9f, EGUI_WEAK, Gravity.CENTER, 0f);
+    }
+
+    private void populateTouchMenu(LinearLayout panel, UiText t) {
+        final boolean on = touchButtons.isEnabled();
+        addMenuLabel(panel, t.touchTitle, 18f, EGUI_TEXT, Gravity.CENTER, 0f);
+        addMenuSpacer(panel, 4f);
+        addMenuLabel(panel, t.touchHelp, 13f, EGUI_TEXT, Gravity.CENTER, 0f);
+        addMenuSpacer(panel, 12f);
+        addMenuButton(panel, t.touchTitle + ": " + (on ? t.touchEnabled : t.touchDisabled), on,
+                () -> {
+                    touchButtons.setEnabled(!on);
+                    touchButtons.save();
+                    syncTouchOverlay();
+                    showTouchSettingsDialog();
+                });
+        addMenuSpacer(panel, 4f);
+        addMenuButton(panel, t.touchEdit, false, this::beginTouchLayoutEdit);
+        addMenuSpacer(panel, 4f);
+        addMenuButton(panel, t.touchReset, false, () -> {
+            touchButtons.resetLayout();
+            touchButtons.save();
+            syncTouchOverlay();
+            showTouchSettingsDialog();
+        });
+        addMenuSpacer(panel, 12f);
+        for (int i = 0; i < TouchButtons.COUNT; i++) {
+            final int index = i;
+            String state = touchButtons.control(i).visible ? t.touchShown : t.touchHidden;
+            addMenuButton(panel, t.touchActions[i] + "  ·  " + state, false,
+                    () -> {
+                        touchButtons.toggleVisible(index);
+                        touchButtons.save();
+                        syncTouchOverlay();
+                        showTouchSettingsDialog();
+                    });
+            addMenuSpacer(panel, 3f);
+        }
+        addMenuSpacer(panel, 7f);
+        addMenuButton(panel, t.menuBack, false, this::showPortMainMenu);
+        addMenuSpacer(panel, 4f);
+        addMenuLabel(panel, t.portFooter, 9f, EGUI_WEAK, Gravity.CENTER, 0f);
+    }
+
+    private void handlePortMenuBack() {
+        if (touchEditing) {
+            finishTouchLayoutEdit();
+            return;
+        }
+        if (captureAction != 0) {
+            cancelCapture();
+            return;
+        }
+        if (portMenuPage != MENU_PAGE_MAIN) {
+            showPortMainMenu();
+            return;
+        }
+        closePortMenu();
     }
 
     /** TH08-style suspended overlay: native host stops stepping while Java owns this menu. */
@@ -330,51 +539,12 @@ public class GameActivity extends SDLActivity {
         showPortMainMenu();
     }
 
-    private void showPortMainMenu() {
-        final UiText t = menuText();
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(t.portMenuTitle)
-                .setItems(new String[]{t.resumeGame, t.hardwareMenu, t.touchMenu}, (d, which) -> {
-                    if (which == 0) closePortMenu();
-                    else if (which == 1) showHardwareBindingsDialog();
-                    else if (which == 2) showTouchSettingsDialog();
-                })
-                .setNegativeButton(t.resumeGame, (d, which) -> closePortMenu())
-                .create();
-        installPortDialog(dialog);
-    }
-
-    private void showHardwareBindingsDialog() {
-        final UiText t = menuText();
-        final String[] items = new String[HardwareKeys.ACTION_MASKS.length];
-        for (int i = 0; i < items.length; i++) {
-            int keyCode = hardwareKeys.keyForAction(HardwareKeys.ACTION_MASKS[i]);
-            String keyName = keyCode == 0 ? t.unboundKey : HardwareKeys.keyName(keyCode);
-            items[i] = t.hardwareActions[i] + ": " + keyName;
-        }
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(t.hardwareTitle)
-                .setMessage(t.hardwareHelp)
-                .setItems(items, (d, which) -> {
-                    if (which < 0 || which >= HardwareKeys.ACTION_MASKS.length) return;
-                    beginCapture(HardwareKeys.ACTION_MASKS[which]);
-                })
-                .setNeutralButton(t.clearBindings, (d, which) -> {
-                    hardwareKeys.clear();
-                    clearHardwareState();
-                    showHardwareBindingsDialog();
-                })
-                .setNegativeButton(t.resumeGame, (d, which) -> closePortMenu())
-                .create();
-        installPortDialog(dialog);
-    }
+    private void showPortMainMenu() { showPortMenuPage(MENU_PAGE_MAIN); }
+    private void showHardwareBindingsDialog() { showPortMenuPage(MENU_PAGE_HARDWARE); }
+    private void showTouchSettingsDialog() { showPortMenuPage(MENU_PAGE_TOUCH); }
 
     private void beginCapture(int actionMask) {
-        if (portMenuDialog != null) {
-            AlertDialog old = portMenuDialog;
-            portMenuDialog = null;
-            old.dismiss();
-        }
+        removePortMenuView();
         captureAction = actionMask;
         final UiText t = menuText();
         int index = 0;
@@ -388,37 +558,34 @@ public class GameActivity extends SDLActivity {
     private void showCapturePanel(String prompt) {
         removeCapturePanel();
         final UiText t = menuText();
+        FrameLayout scrim = new FrameLayout(this);
+        scrim.setBackgroundColor(0x96000000);
+        scrim.setClickable(true);
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setGravity(Gravity.CENTER);
-        panel.setPadding(dp(24), dp(20), dp(24), dp(16));
+        panel.setGravity(Gravity.CENTER_HORIZONTAL);
+        panel.setPadding(eguiPx(16f), eguiPx(16f), eguiPx(16f), eguiPx(16f));
         GradientDrawable background = new GradientDrawable();
-        background.setColor(0xF20D111C);
-        background.setCornerRadius(dp(12));
-        background.setStroke(dp(1), 0xFF8AB4F8);
+        background.setColor(EGUI_WINDOW);
+        background.setCornerRadius(6f * eguiScale());
+        background.setStroke(Math.max(1, eguiPx(1f)), EGUI_BORDER);
         panel.setBackground(background);
-        TextView label = new TextView(this);
-        label.setText(prompt);
-        label.setTextSize(18f);
-        label.setTextColor(0xFFFFF6D9);
-        label.setGravity(Gravity.CENTER);
-        label.setPadding(dp(8), 0, dp(8), dp(10));
-        panel.addView(label);
-        Button cancel = new Button(this);
-        cancel.setText(t.cancel);
-        cancel.setAllCaps(false);
-        cancel.setOnClickListener(v -> cancelCapture());
-        panel.addView(cancel);
+        addMenuLabel(panel, prompt, 13f, EGUI_TEXT, Gravity.CENTER, 0f);
+        addMenuSpacer(panel, 12f);
+        addMenuButton(panel, t.cancel, false, this::cancelCapture);
+        int width = Math.min(eguiPx(250f),
+                getResources().getDisplayMetrics().widthPixels - eguiPx(16f));
+        FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(
+                width, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        scrim.addView(panel, panelParams);
         RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
-                RelativeLayout.LayoutParams.WRAP_CONTENT, RelativeLayout.LayoutParams.WRAP_CONTENT);
-        params.addRule(RelativeLayout.CENTER_IN_PARENT);
-        params.setMargins(dp(24), dp(24), dp(24), dp(24));
-        mLayout.addView(panel, params);
-        panel.bringToFront();
-        panel.setFocusable(true);
-        panel.setFocusableInTouchMode(true);
-        panel.requestFocus();
-        capturePanel = panel;
+                RelativeLayout.LayoutParams.MATCH_PARENT, RelativeLayout.LayoutParams.MATCH_PARENT);
+        mLayout.addView(scrim, params);
+        scrim.bringToFront();
+        scrim.setFocusable(true);
+        scrim.setFocusableInTouchMode(true);
+        scrim.requestFocus();
+        capturePanel = scrim;
     }
 
     private void removeCapturePanel() {
@@ -441,23 +608,13 @@ public class GameActivity extends SDLActivity {
     }
 
     private void closePortMenu() {
-        uiHandler.removeCallbacks(hardwareEscLongPress);
-        hardwareEscDown = false;
-        hardwareEscLongFired = false;
         captureAction = 0;
         removeCapturePanel();
         if (touchEditing && touchButtons != null) touchButtons.save();
         touchEditing = false;
         if (touchOverlay != null) touchOverlay.setEditMode(false);
         removeTouchEditorPanel();
-        AlertDialog dialog = portMenuDialog;
-        portMenuDialog = null;
-        if (dialog != null) {
-            try {
-                dialog.dismiss();
-            } catch (Throwable ignored) {
-            }
-        }
+        removePortMenuView();
         setPortMenuActive(false);
         syncTouchOverlay();
     }
@@ -477,57 +634,13 @@ public class GameActivity extends SDLActivity {
         }
     }
 
-    private void showTouchSettingsDialog() {
-        final UiText t = menuText();
-        final boolean on = touchButtons.isEnabled();
-        final String[] items = new String[3 + TouchButtons.COUNT];
-        items[0] = t.touchTitle + ": " + (on ? t.touchEnabled : t.touchDisabled);
-        items[1] = t.touchEdit;
-        items[2] = t.touchReset;
-        for (int i = 0; i < TouchButtons.COUNT; i++) {
-            items[3 + i] = t.touchActions[i] + ": "
-                    + (touchButtons.control(i).visible ? t.touchShown : t.touchHidden);
-        }
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(t.touchTitle)
-                .setMessage(t.touchHelp)
-                .setItems(items, (d, which) -> {
-                    if (which == 0) {
-                        touchButtons.setEnabled(!on);
-                        touchButtons.save();
-                        syncTouchOverlay();
-                        showTouchSettingsDialog();
-                    } else if (which == 1) {
-                        beginTouchLayoutEdit();
-                    } else if (which == 2) {
-                        touchButtons.resetLayout();
-                        touchButtons.save();
-                        syncTouchOverlay();
-                        showTouchSettingsDialog();
-                    } else if (which >= 3 && which < items.length) {
-                        touchButtons.toggleVisible(which - 3);
-                        touchButtons.save();
-                        syncTouchOverlay();
-                        showTouchSettingsDialog();
-                    }
-                })
-                .setNegativeButton(t.resumeGame, (d, which) -> closePortMenu())
-                .create();
-        installPortDialog(dialog);
-    }
-
     private void beginTouchLayoutEdit() {
         if (touchEditing) return;
-        AlertDialog old = portMenuDialog;
-        portMenuDialog = null;
-        if (old != null) {
-            try { old.dismiss(); } catch (Throwable ignored) { }
-        }
+        removePortMenuView();
         touchEditing = true;
         showTouchEditorPanel();
         syncTouchOverlay();
         updateTouchEditorStatus();
-        Toast.makeText(this, menuText().touchHint, Toast.LENGTH_LONG).show();
     }
 
     private void finishTouchLayoutEdit() {
@@ -547,18 +660,30 @@ public class GameActivity extends SDLActivity {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setGravity(Gravity.CENTER_HORIZONTAL);
-        panel.setPadding(dp(8), dp(4), dp(8), dp(6));
+        panel.setPadding(eguiPx(8f), eguiPx(6f), eguiPx(8f), eguiPx(8f));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xF0101828);
-        bg.setCornerRadius(dp(8));
-        bg.setStroke(dp(1), 0xFF8AB4F8);
+        bg.setColor(EGUI_WINDOW);
+        bg.setCornerRadius(6f * eguiScale());
+        bg.setStroke(Math.max(1, eguiPx(1f)), EGUI_BORDER);
         panel.setBackground(bg);
+        panel.setElevation(eguiPx(8f));
         touchEditStatus = new TextView(this);
-        touchEditStatus.setTextColor(0xFFFFF6D9);
-        touchEditStatus.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        touchEditStatus.setTextColor(EGUI_TEXT);
+        touchEditStatus.setTextSize(TypedValue.COMPLEX_UNIT_PX, 13f * eguiScale());
         touchEditStatus.setGravity(Gravity.CENTER);
-        touchEditStatus.setPadding(dp(4), 0, dp(4), dp(2));
+        touchEditStatus.setIncludeFontPadding(false);
+        touchEditStatus.setPadding(eguiPx(4f), 0, eguiPx(4f), 0);
         panel.addView(touchEditStatus, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        TextView help = new TextView(this);
+        help.setText(t.touchHint);
+        help.setTextColor(EGUI_TEXT);
+        help.setTextSize(TypedValue.COMPLEX_UNIT_PX, 13f * eguiScale());
+        help.setGravity(Gravity.CENTER);
+        help.setIncludeFontPadding(false);
+        help.setPadding(eguiPx(6f), eguiPx(4f), eguiPx(6f), eguiPx(4f));
+        help.setMaxWidth(eguiPx(320f));
+        panel.addView(help, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         LinearLayout tools = new LinearLayout(this);
         tools.setOrientation(LinearLayout.HORIZONTAL);
@@ -575,7 +700,7 @@ public class GameActivity extends SDLActivity {
                 RelativeLayout.LayoutParams.WRAP_CONTENT, RelativeLayout.LayoutParams.WRAP_CONTENT);
         params.addRule(RelativeLayout.ALIGN_PARENT_TOP);
         params.addRule(RelativeLayout.CENTER_HORIZONTAL);
-        params.setMargins(dp(8), dp(8), dp(8), dp(8));
+        params.setMargins(eguiPx(8f), eguiPx(8f), eguiPx(8f), eguiPx(8f));
         mLayout.addView(panel, params);
         panel.bringToFront();
         touchEditPanel = panel;
@@ -585,21 +710,20 @@ public class GameActivity extends SDLActivity {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        b.setTextColor(0xFFFFFFFF);
-        b.setPadding(dp(7), 0, dp(7), 0);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_PX, 13f * eguiScale());
+        b.setTextColor(EGUI_BUTTON_TEXT);
+        b.setTypeface(android.graphics.Typeface.DEFAULT);
+        b.setIncludeFontPadding(false);
+        b.setPadding(eguiPx(8f), eguiPx(2f), eguiPx(8f), eguiPx(2f));
         b.setMinWidth(0);
         b.setMinimumWidth(0);
-        b.setMinHeight(0);
-        b.setMinimumHeight(0);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0x80405A85);
-        bg.setCornerRadius(dp(5));
-        bg.setStroke(Math.max(1, dp(1)), 0xAA8AB4F8);
-        b.setBackground(bg);
+        b.setMinHeight(eguiPx(20f));
+        b.setMinimumHeight(eguiPx(20f));
+        b.setElevation(0f);
+        b.setBackground(menuButtonBackground());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(38));
-        lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(eguiPx(4f), eguiPx(1f), eguiPx(4f), eguiPx(1f));
         b.setLayoutParams(lp);
         b.setOnClickListener(v -> action.run());
         return b;
@@ -681,7 +805,7 @@ public class GameActivity extends SDLActivity {
         // Same two controls as TH10: the thin ≡ and the round outlined "Esc".
         Button esc = overlayButton("\u2261");
         Button escRound = roundEscButton();
-        bindEscButton(esc);
+        bindMenuButton(esc);
         bindEscButton(escRound);
         overlay.addView(esc);
         overlay.addView(escRound);
@@ -692,12 +816,15 @@ public class GameActivity extends SDLActivity {
         pushCheatMove();
     }
 
-    /** Short tap sends Esc; long press opens the paused port menu. */
+    /** Round Esc sends Esc only. Long press has no special meaning. */
     private void bindEscButton(Button button) {
         button.setOnClickListener(v -> tapEsc());
-        button.setOnLongClickListener(v -> {
-            if (!portMenuActive && captureAction == 0) openPortMenu();
-            return true;
+    }
+
+    /** The dedicated ≡ menu key opens the paused port menu on a normal tap. */
+    private void bindMenuButton(Button button) {
+        button.setOnClickListener(v -> {
+            if (!portMenuActive) openPortMenu();
         });
     }
 
