@@ -75,6 +75,7 @@ public class GameActivity extends SDLActivity {
     private static native void nativeSetCheatMove(boolean on);
     private static native void nativeSetHardwareActions(int mask);
     private static native void nativeSetOverlayActions(int mask);
+    private static native void nativeSetTouchGesturesEnabled(boolean enabled);
     private static native void nativeSetPortMenuActive(boolean active);
 
     private static void tapEsc() {
@@ -112,6 +113,17 @@ public class GameActivity extends SDLActivity {
         }
     }
 
+    /** Original TH15 gestures run alone unless the screen buttons are off or
+     * the user explicitly opted into running both schemes together. */
+    private void pushTouchGestureMode() {
+        boolean legacy = touchButtons == null || !touchButtons.isEnabled()
+                || touchButtons.bothSchemesEnabled();
+        try {
+            nativeSetTouchGesturesEnabled(legacy);
+        } catch (Throwable ignored) {
+        }
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -123,6 +135,7 @@ public class GameActivity extends SDLActivity {
         pushCheatMove();
         hardwareKeys = new HardwareKeys(this);
         touchButtons = new TouchButtons(this);
+        pushTouchGestureMode();
         appliedLanguage = LaunchSettings.gameLanguageIndex(this);
         try {
             nativeSetLanguage(appliedLanguage);
@@ -154,6 +167,7 @@ public class GameActivity extends SDLActivity {
         pushCheatMove();
         if (hardwareKeys != null) hardwareKeys.reload();
         if (touchButtons != null) touchButtons.reload();
+        pushTouchGestureMode();
         placeOverlay();
         syncTouchOverlay();
         requestDisplayRefreshRate();
@@ -477,6 +491,7 @@ public class GameActivity extends SDLActivity {
 
     private void populateTouchMenu(LinearLayout panel, UiText t) {
         final boolean on = touchButtons.isEnabled();
+        final boolean both = touchButtons.bothSchemesEnabled();
         addMenuLabel(panel, t.touchTitle, 18f, EGUI_TEXT, Gravity.CENTER, 0f);
         addMenuSpacer(panel, 4f);
         addMenuLabel(panel, t.touchHelp, 13f, EGUI_TEXT, Gravity.CENTER, 0f);
@@ -485,6 +500,16 @@ public class GameActivity extends SDLActivity {
                 () -> {
                     touchButtons.setEnabled(!on);
                     touchButtons.save();
+                    pushTouchGestureMode();
+                    syncTouchOverlay();
+                    showTouchSettingsDialog();
+                });
+        addMenuSpacer(panel, 4f);
+        addMenuButton(panel, t.touchBothModes + ": " + (both ? t.touchEnabled : t.touchDisabled), both,
+                () -> {
+                    touchButtons.setBothSchemesEnabled(!both);
+                    touchButtons.save();
+                    pushTouchGestureMode();
                     syncTouchOverlay();
                     showTouchSettingsDialog();
                 });

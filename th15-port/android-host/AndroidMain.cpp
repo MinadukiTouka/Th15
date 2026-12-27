@@ -46,6 +46,13 @@ std::atomic<u32> hardware_actions{0};
 // pointer-to-button mapping and sends the union of held native input bits;
 // zero means no on-screen button is held. Atomic because JNI writes from UI.
 std::atomic<u32> overlay_actions{0};
+// The original TH15 touch gestures (drag-move/hold-shoot/second-finger focus/
+// black-bar Bomb) are isolated while the optional screen buttons are enabled.
+// Java sets this true only when the buttons are off or the user explicitly
+// enables "both control schemes together". Fixed Java Esc/menu buttons are
+// unaffected: their native escape pulses are still sampled while disabled.
+std::atomic<bool> legacy_touch_enabled{true};
+bool legacy_touch_was_enabled=true;
 // While the Android port menu is open it owns input and pauses the game host.
 std::atomic<bool> port_menu_active{false};
 double window_start=0;u32 window_ticks=0;float measured_fps=60;
@@ -114,6 +121,7 @@ u32 controller_keys(const PadInput& pad){
 bool bound(i32 button){for(u32 i=0;i<4;i++)if(app->controller.values[i]==button)return true;return false;}
 
 void touch_event(const SDL_Event& e){
+    if(!legacy_touch_enabled.load())return;
     // SDL2 reports touches normalised to the whole screen; the game wants the
     // 4:3 picture, pillarboxed inside it. Unlike the Switch host, coordinates
     // are deliberately not clamped: dragging into a black bar must keep moving
@@ -136,8 +144,14 @@ bool sample_and_tick(){
     // TH10 control scheme: any held finger shoots, a second finger focuses,
     // and Bomb is triggered by tapping the dominant-hand black bar above.
     // Menus and dialogue keep using TouchController's own tap / slide gestures.
-    const bool firing=!fingers.empty()||host::seconds()<fire_until;
-    gestures.controls(firing,fingers.size()>1,bomb_serial,escape_serial,0,0);
+    const bool legacy=legacy_touch_enabled.load();
+    if(legacy!=legacy_touch_was_enabled){
+        gestures.reset();fingers.clear();fire_until=0;
+        legacy_touch_was_enabled=legacy;
+    }
+    gestures.enabled=legacy;
+    const bool firing=legacy&&(!fingers.empty()||host::seconds()<fire_until);
+    gestures.controls(firing,legacy&&fingers.size()>1,bomb_serial,escape_serial,0,0);
     gestures.unlimited=cheat_move;
     const PadInput pad=read_pad();
     host_key("ControlLeft",pad.buttons&(1u<<3));
@@ -207,6 +221,7 @@ void set_handedness(bool left){bomb_side=left?-1:1;}
 void set_cheat_move(bool on){cheat_move=on;}
 void set_hardware_actions(u32 mask){hardware_actions.store(mask);}
 void set_overlay_actions(u32 mask){overlay_actions.store(mask);}
+void set_touch_gestures_enabled(bool enabled){legacy_touch_enabled.store(enabled);}
 void set_port_menu_active(bool on){port_menu_active.store(on);}
 void set_beautification(bool enabled){
     host::set_beautification_enabled(enabled);
@@ -279,6 +294,9 @@ extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetHardwa
 }
 extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetOverlayActions(JNIEnv*,jclass,jint mask){
     th15::sdl::set_overlay_actions(th15::u32(mask));
+}
+extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetTouchGesturesEnabled(JNIEnv*,jclass,jboolean enabled){
+    th15::sdl::set_touch_gestures_enabled(enabled!=JNI_FALSE);
 }
 extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetPortMenuActive(JNIEnv*,jclass,jboolean on){
     th15::sdl::set_port_menu_active(on!=JNI_FALSE);
