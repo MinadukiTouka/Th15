@@ -40,7 +40,7 @@ If any rights holder believes this project infringes their rights, please contac
 - 游戏核心：[Ritosa2333/th15](https://github.com/Ritosa2333/th15) 的 C++ 重写
 - 平台基线：[saekaze/th15-switch](https://github.com/saekaze/th15-switch)（Switch 原生移植）
 - Android 层：SDL2、OpenGL ES 3、Android 音频输出、Java 启动器、Gradle/NDK 打包
-- 当前版本：`1.2.0`（`versionCode 10200`，公开包与 full 已重建含“两方案共存且Z显示时禁手势自动射击”，最新full `78259ad1…` 待设备上线安装；OnePlus最后装的是上一版 `36658f8c…`，**未推送**）。新增≡菜单键移植菜单、实体硬件按键一对一映射，以及默认关闭的屏幕触屏按键布局编辑。最新GitHub Release仍是`v1.1.0`。包名 `com.zun.th15`。
+- 当前版本：`1.2.0`（`versionCode 10200`）。最终full `78259ad1…` 已于2026-12-27 16:48:32覆盖安装OnePlus；**GitHub Release v1.2.0 已正式发布并设为Latest**：<https://github.com/MinadukiTouka/Th15/releases/tag/v1.2.0>。新增≡菜单键移植菜单、实体硬件按键一对一映射、默认关闭的屏幕触屏按键布局编辑、两方案隔离开关及Z显示时禁手势自动射击。包名 `com.zun.th15`。
 - 官网 / 发布站：<https://minadukitouka.github.io/touka-touhou-droid/>
 - 发布包：[GitHub Releases](https://github.com/MinadukiTouka/Th15/releases)
 

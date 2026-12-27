@@ -1,6 +1,6 @@
 # TH15 Android 移植计划
 
-## v1.2.0 硬件键映射 + 可自定义屏幕触屏按键 + 菜单键移植菜单（2026-12-27，TH10定稿 + 两方案隔离开关已构建并装OnePlus）
+## v1.2.0 硬件键映射 + 屏幕触屏按键 + 菜单键移植菜单（2026-12-27，GitHub Release已发布/Latest）
 
 - [x] 查看TH08：触屏Esc按住≥600ms松手触发移植菜单、暂停dim菜单；touch.rs/touchedit.rs有触屏布局控件/拖动/大小/透明度/显隐/重置；手柄布局固定。
 - [x] 入口最终按用户反馈：单按≡菜单键开菜单，物理Android MENU可开合；Esc/圆形Esc只发Esc，取消所有长按触发（实测长按不稳定）。
@@ -14,6 +14,8 @@
 - [x] 最终TH10同步版full bf8b3693…已于13:55:54 install -r上OnePlus保留数据；13:56只读截图用户测试中的编辑器选中B，六控件/摇杆可见，B边框实际像素RGB255,246,217=#FFF6D9；源码对所有选中统一该色。未推GitHub/Release。
 - [x] 用户追加“同时启用两种操纵方案”：TouchButtons新增`touch_buttons_both_schemes`默认false；开启屏幕按键且该项关时原生`legacy_touch_enabled=false`屏蔽触摸事件/TouchController输出（固定Esc仍脉冲），手动开启才两套共存。JNI/Java/六语言说明完成；最终公开hash c8476b68…、full 36658f8c…，full于14:13:34 install -r上手机；实机截图默认关。
 - [x] 追加Z自动射击规则：仅总开关开+两方案共存开+Z键visible时，Java下发`nativeSetTouchAutoFireEnabled(false)`；原生只将`gestures.controls`的shoot置false，保留移动/双指Focus/屏幕Z及键鼠硬件输入。Z显隐/重置/总开关/共存切换即时push；六语言说明更新。javac/clang/宿主TouchController测试通过（无自动射击时仍motion+Focus，Shot位false）。最新公开hash 44c8116e…、full 78259ad1…，构建后设备离线待安装。
+- [x] 16:48:32最终full 78259ad1…已install -r上OnePlus保数据（用户要求只安装自测）；本轮未启动/代测。
+- [x] GitHub发布：main+tag v1.2.0→a606da6；正式Release v1.2.0（Latest）只上传公开APK123,426,839B/sha44c8116e…与93B SHA256SUMS；full不上传。见docs/29。
 - [x] 每面末尾内存回收源码：旧面previous析构后统一清resource_cache、死动画池/退休bank、渲染scratch、停止的旧BGM缓存，敌机/弹幕组缩容；Android mallopt(M_PURGE) 尽力归还堆页；未构建。
 
 ## v1.1.1 高刷新率固定60Hz修复（2026-12-27，公开包已构建）
