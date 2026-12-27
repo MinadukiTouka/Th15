@@ -4,34 +4,44 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 /**
- * Persistent model for the optional on-screen touch buttons. The whole overlay
+ * Persistent model for the optional on-screen touch buttons (TH15 design and
+ * native bits, labels/actions from the user's revised TH10). The whole overlay
  * is off by default and can only be switched on from the in-game port menu.
  * Controls use normalized centres (landscape), dp diameters and 0..1 opacity.
- * The ten masks are TH15's native input bits, fed to the game by the overlay.
+ *
+ * The revised set shared with TH10: Z (Shot), B (Bomb), Shift (Focus), one
+ * 摇杆 (joystick, replacing the four separate arrow buttons), Enter (Confirm)
+ * and Skip dialogue. Pause/Back is not a touch button: the fixed round Esc
+ * does that and is neither movable nor editable.
+ *
+ * ACTION_MASKS keeps the TH15 bit layout so the two ports stay comparable; for
+ * TH10 the bits are translated to the game's virtual keys in AndroidMain.cpp
+ * (Shot=Z, Bomb=X, Focus=Shift, Pause=Esc, arrows, Confirm=Enter, Skip=Ctrl).
+ * The joystick has mask 0 and produces the four direction bits from its drag.
  */
 final class TouchButtons {
-    static final int COUNT = 10;
+    static final int COUNT = 6;
+    static final int JOYSTICK = 3;
     static final int[] ACTION_MASKS = {
-            0x00001, // Shot
-            0x00002, // Bomb
-            0x00008, // Focus
-            0x00100, // Pause / Back
-            0x00010, // Up
-            0x00020, // Down
-            0x00040, // Left
-            0x00080, // Right
-            0x80000, // Confirm
-            0x00200  // Skip dialogue
+            0x00001, // Shot    -> Z
+            0x00002, // Bomb    -> X
+            0x00008, // Focus   -> Shift
+            0x00000, // Joystick: Up/Down/Left/Right from the drag offset
+            0x80000, // Confirm -> Enter
+            0x00200  // Skip    -> Ctrl
     };
+    // Up, Down, Left, Right (same bits as TH15's arrow buttons).
+    static final int[] JOYSTICK_BITS = {0x00010, 0x00020, 0x00040, 0x00080};
     static final float MIN_DIAMETER_DP = 40f, MAX_DIAMETER_DP = 132f;
     static final float SIZE_STEP_DP = 8f;
     static final float MIN_OPACITY = 0.20f, OPACITY_STEP = 0.10f;
-    private static final float[] DEFAULT_X = {0.86f, 0.735f, 0.645f, 0.11f, 0.15f, 0.15f, 0.085f, 0.215f, 0.50f, 0.38f};
-    // The editor toolbar covers only the top strip. Hidden defaults also sit
-    // below it so every ghost remains selectable without first moving it.
-    private static final float[] DEFAULT_Y = {0.71f, 0.83f, 0.85f, 0.40f, 0.62f, 0.86f, 0.74f, 0.74f, 0.35f, 0.35f};
-    private static final float[] DEFAULT_DIAMETER = {86f, 72f, 72f, 60f, 58f, 58f, 58f, 58f, 64f, 58f};
-    private static final boolean[] DEFAULT_VISIBLE = {true, true, true, false, false, false, false, false, false, false};
+    // Shot/Bomb/Focus on the right as in TH15; the joystick takes the
+    // bottom-left where TH15's arrow buttons used to be, and is visible by
+    // default (the four arrow ghosts were not).
+    private static final float[] DEFAULT_X = {0.86f, 0.735f, 0.645f, 0.16f, 0.50f, 0.38f};
+    private static final float[] DEFAULT_Y = {0.71f, 0.83f, 0.85f, 0.70f, 0.35f, 0.35f};
+    private static final float[] DEFAULT_DIAMETER = {86f, 72f, 72f, 112f, 64f, 58f};
+    private static final boolean[] DEFAULT_VISIBLE = {true, true, true, true, false, false};
     private static final float DEFAULT_OPACITY = 0.70f;
     private static final String PREFS = "launcher";
     private static final String KEY_ENABLED = "touch_buttons_enabled";

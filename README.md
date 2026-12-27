@@ -40,7 +40,7 @@ If any rights holder believes this project infringes their rights, please contac
 - 游戏核心：[Ritosa2333/th15](https://github.com/Ritosa2333/th15) 的 C++ 重写
 - 平台基线：[saekaze/th15-switch](https://github.com/saekaze/th15-switch)（Switch 原生移植）
 - Android 层：SDL2、OpenGL ES 3、Android 音频输出、Java 启动器、Gradle/NDK 打包
-- 当前版本：`1.2.0`（`versionCode 10200`，公开包与 full 已在本地重新构建；最终full已覆盖安装OnePlus待用户自测，**未推送**）。新增≡菜单键移植菜单、实体硬件按键一对一映射，以及默认关闭的屏幕触屏按键布局编辑。最新GitHub Release仍是`v1.1.0`。包名 `com.zun.th15`。
+- 当前版本：`1.2.0`（`versionCode 10200`，公开包与 full 已按TH10定稿在本地重构建；OnePlus上仍为上一egui-dark版，TH10同步后的最终full待设备上线覆盖安装，**未推送**）。新增≡菜单键移植菜单、实体硬件按键一对一映射，以及默认关闭的屏幕触屏按键布局编辑。最新GitHub Release仍是`v1.1.0`。包名 `com.zun.th15`。
 - 官网 / 发布站：<https://minadukitouka.github.io/touka-touhou-droid/>
 - 发布包：[GitHub Releases](https://github.com/MinadukiTouka/Th15/releases)
 
@@ -73,8 +73,8 @@ If any rights holder believes this project infringes their rights, please contac
 - [x] v1.1.0 最终公开包构建并安装到荣耀JDY-AN00：Gradle/NDK成功，版本码实际10100；真机日志中位60.3fps、无fatal；Launcher补竖屏锁
 - [x] 荣耀公有目录 `/sdcard/我的文件/` 已放原版 `th15.dat`/`thbgm.dat`，SHA-256与本地一致
 - [x] v1.1.1 修复高刷新率手机强制每vsync至少1 tick导致>60fps/加速：允许0 tick、保留有符号余量保持长期60Hz；公开包已构建，未推GitHub
-- [x] v1.2.0 已本地构建公开包与full：≡菜单键单按打开移植菜单（物理Esc只发Esc，不再用长按）、实体键一对一重绑定（音量/键盘/手柄按键）、本地持久化；参见docs/23、docs/24和docs/25
-- [x] v1.2.0 已本地构建公开包与full：默认关闭、仅移植菜单可开启的屏幕触屏按键；可逐键显隐、拖动、调大小/透明度和恢复默认，原游戏触屏手势保持；尚未真机验证
+- [x] v1.2.0 已本地构建公开包与full：≡菜单键单按打开移植菜单（物理Esc只发Esc，不再用长按）、实体键一对一重绑定（音量/键盘/手柄按键）、本地持久化；参见docs/23到docs/26
+- [x] v1.2.0 已按TH10定稿同步并构建公开包与full：默认关闭、仅移植菜单可开启的屏幕触屏按键，六控件 Z/B/Shift/摇杆/Enter/跳过，默认显示前四个；摇杆八向/无文字，其余选中框提示色统一#FFF6D9
 - [x] v1.2.0 已本地构建公开包与full：每面结束析构旧面后释放可重建资源缓存/死亡动画池/渲染scratch/旧BGM解码缓存并归还堆页；尚未真机验证、未测内存数值
 - [ ] 英文排版/富文本/ruby 完整适配：当前试验版仅纯文字与兼容图片，见 `localization/en/README.md`
 
@@ -89,10 +89,10 @@ If any rights holder believes this project infringes their rights, please contac
 - **低速 / 瞄准**：第二根手指按住
 - **Bomb**：点击惯用手一侧的黑边，不使用双击 Bomb
 - **惯用手**：在启动器切换。右手模式下 Esc 在左上、Bomb 黑边在右侧；左手模式相反
-- **Esc / 返回**：细 `≡` 与圆形 `Esc` 浮层、系统返回键都映射为 Esc
+- **Esc / 返回**：圆形 `Esc` 与系统返回键仍映射为 Esc；细 `≡` 是专用菜单键（单按开移植菜单），不再当 Esc
 - **移植菜单（v1.2.0 已构建）**：单按右上角的 `≡` 菜单键打开移植菜单（物理 Android MENU 键也可开合）；圆形 `Esc` 无论长短都只发 Esc，长按不再承担菜单或0.6s计时。菜单采用 TH08 `portmenu.rs`/egui 0.37 `Visuals::dark()` 的紧凑灰黑弹窗样式，可暂停游戏并进入实体硬件按键映射、屏幕触屏按键设置
 - **自定义实体按键（v1.2.0 源码）**：菜单→实体按键映射→选动作→按物理键捕获；支持音量键、外接键盘、手柄按键，一对一保存于本机；Esc/返回/Home/电源等保留键除外
-- **可自定义屏幕触屏按键（v1.2.0 源码）**：默认关闭，仅菜单→屏幕触屏按键…可手动开启；开启后默认显示Shot/Bomb/Focus，其余动作可在逐键列表显示或隐藏；编辑器可拖动位置、调大小/透明度、恢复默认。布局保存在本机
+- **可自定义屏幕触屏按键（v1.2.0 已按TH10同步）**：默认关闭，仅菜单→屏幕触屏按键…可手动开启；六控件标签即键名 `Z/B/Shift/摇杆/Enter/跳过`，默认显示Z、B、Shift、摇杆。摇杆不画文字、30%死区、拖动产生八向位；编辑选中框所有控件统一为启动器标题色`#FFF6D9`。可拖动/调大小透明度/显隐/恢复默认，保存在本机
 - **作弊移动**：启动器开关，默认关闭；开启后自机移动不受每帧速度上限约束
 - **帧率**：游戏逻辑固定 60 Hz，启动后请求面板的 60 Hz 显示模式
 
