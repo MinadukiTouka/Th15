@@ -40,9 +40,12 @@ std::uint32_t bomb_serial=0, escape_serial=0; // black-bar Bomb / overlay Esc
 int bomb_side=1;                    // +1 right bar (right-handed), -1 left bar
 bool cheat_move=false;              // uncapped touch drag, launcher option
 // User-assigned physical buttons (volume keys, keyboards, gamepad buttons).
-// Java translates Android key events to TH15's game action bits; zero means
-// no mapping is held. Atomic because JNI writes from the Android UI thread.
+// Java translates captured Android key events to TH15 game action bits.
 std::atomic<u32> hardware_actions{0};
+// Held actions from the optional on-screen touch-button overlay. Java owns the
+// pointer-to-button mapping and sends the union of held native input bits;
+// zero means no on-screen button is held. Atomic because JNI writes from UI.
+std::atomic<u32> overlay_actions{0};
 // While the Android port menu is open it owns input and pauses the game host.
 std::atomic<bool> port_menu_active{false};
 double window_start=0;u32 window_ticks=0;float measured_fps=60;
@@ -63,6 +66,7 @@ void host_key(const char* code,bool down){if(auto* k=key(code))k->hosted=down;}
 void clear_inputs(){
     for(auto& k:keyboard_map)k.hosted=false;gestures.reset();controls={};fingers.clear();fire_until=0;
     hardware_actions.store(0);
+    overlay_actions.store(0);
     if(app){app->keyboard_state={};app->touch={};if(app->scene())app->scene()->battle.player->motion.touch={};}
 }
 touhou::input::TouchState touch_state(){
@@ -144,7 +148,7 @@ bool sample_and_tick(){
     app->keyboard_state.format=2;for(u32 i=0;i<256;i++)app->keyboard_state.keys[i]=keys[i]?128:0;
     const auto sample=gestures.sample(touch_state(),SDL_GetTicks(),keys[16],keys[37]||keys[38]||keys[39]||keys[40]);
     for(u32 i=0;i<256;i++)keys[i]=keys[i]||sample.keys[i];app->touch={sample.motion,sample.x,sample.y};
-    const u32 held=keyboard_keys(keys)|controller_keys(pad)|hardware_actions.load();controls.update(held);app->controller_buttons=pad.buttons;
+    const u32 held=keyboard_keys(keys)|controller_keys(pad)|hardware_actions.load()|overlay_actions.load();controls.update(held);app->controller_buttons=pad.buttons;
     app->numbered_chapter=0;for(u32 i=1;i<=9;i++)if(keys[48+i]){app->numbered_chapter=i;break;}
     const bool ok=app->step(controls.held,controls.pressed,controls.repeated,measured_fps,false);
     const double now=host::seconds();if(!window_start)window_start=now;
@@ -202,6 +206,7 @@ void request_escape(){++escape_serial;}
 void set_handedness(bool left){bomb_side=left?-1:1;}
 void set_cheat_move(bool on){cheat_move=on;}
 void set_hardware_actions(u32 mask){hardware_actions.store(mask);}
+void set_overlay_actions(u32 mask){overlay_actions.store(mask);}
 void set_port_menu_active(bool on){port_menu_active.store(on);}
 void set_beautification(bool enabled){
     host::set_beautification_enabled(enabled);
@@ -270,7 +275,10 @@ extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetCheatM
     th15::sdl::set_cheat_move(on!=JNI_FALSE);
 }
 extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetHardwareActions(JNIEnv*,jclass,jint mask){
-    th15::sdl::set_hardware_actions(u32(mask));
+    th15::sdl::set_hardware_actions(th15::u32(mask));
+}
+extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetOverlayActions(JNIEnv*,jclass,jint mask){
+    th15::sdl::set_overlay_actions(th15::u32(mask));
 }
 extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetPortMenuActive(JNIEnv*,jclass,jboolean on){
     th15::sdl::set_port_menu_active(on!=JNI_FALSE);

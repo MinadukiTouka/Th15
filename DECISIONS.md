@@ -62,5 +62,6 @@
 | D-058 | 荣耀实测不夸大优化收益 | 最终v1.1.0日志34样本 | 中位60.3fps、min49.5、无fatal；没有同场景旧版A/B，只证明候选能编译运行，继续保留待量测 |
 | D-059 | v1.1.0发布剥离测试报告工具 | 最终包已构建/手机复验 | 按TH10 release做法移除每秒perf日志、Renderer Statistics/flush计数、Audio statistics、defer_draws A/B开关；保留启动/fatal诊断与原有FPS角标。最终hash a9f0... |
 | D-061 | v1.1.1高刷屏必须允许0 tick | 公开包已构建，未推GitHub | 旧max(ticks,1)让未锁60Hz的120Hz面板每秒跑120tick。改有符号余量累加，0 tick不step/不swap；仿真各高刷60tick/s。未采用TH10非负累加器（144Hz仿真72tick/s） |
-| D-062 | v1.2.0 自定义实体键与移植菜单参考TH08 | 源码完成，用户要求先不构建 | TH08为长按触屏Esc≥600ms+暂停dim菜单；TH08无实体键重映射可抄。TH15用Java AlertDialog菜单+捕获面板、HardwareKeys一对一prefs存储、JNI原子mask并入GameInput；物理Esc600ms，触屏系统长按约500ms；未编译未真机 |
+| D-062 | v1.2.0 硬件键映射+触屏按键+移植菜单（用户纠正后保留两者） | 源码完成，用户要求先不构建 | 初次把“实体按键”误解成硬件键，后用户澄清指屏幕触屏键；再明确误做的也保留为新功能。TH08 touch.rs/touchedit.rs提供控件/布局/拖动/缩放/透明度/显隐/重置参考。TH15保留HardwareKeys一对一映射；新增TouchButtons+TouchButtonOverlay总开关默认关且仅移植菜单可开、十动作圆钮、独立mask；原生hardware_actions与overlay_actions分离OR入held。物理Esc600ms/触屏长按约500ms；未整包构建未真机 |
 | D-063 | v1.2.0每面末尾回收机制 | 源码完成，未构建/未测RSS | RunSession previous析构后调用平台release_stage_memory，release_run同样；清可重建resource_cache、死池节点/空容器、渲染scratch、停止旧BGM缓存；Android mallopt M_PURGE尽力归还。保留当前面/共享资产/存档/播放音轨，不宣称已消除已复现泄漏 |
+| D-064 | 屏幕触屏按键默认关闭 | 源码完成，未构建真机 | `touch_buttons_enabled`默认false，无launcher入口；唯一写入点GameActivity触屏设置总开关。开启后默认显示Shot/Bomb/Focus，其他键编辑器可选；隐藏键淡轮廓可编辑；仅当前可见键接收触摸并送0x1等十个游戏位，透明区域交还原SDL手势。菜单/捕获/编辑/失焦均清overlay_actions |

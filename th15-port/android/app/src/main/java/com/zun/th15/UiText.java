@@ -25,7 +25,12 @@ final class UiText {
     final String unpackingBundled, bundledReady, unpackFailedPrefix, unpackProgress;
     final String cannotCreateFormat, cannotReplaceFormat, cannotRenameFormat;
     final String siteLabel;
-    final String portMenuTitle, resumeGame, hardwareMenu, hardwareTitle, hardwareHelp;
+    final String portMenuTitle, resumeGame, touchMenu, touchTitle, touchHelp;
+    final String touchEnabled, touchDisabled, touchEdit, touchReset, touchHint;
+    final String touchSmaller, touchLarger, touchToggle, touchLessOpaque, touchMoreOpaque, touchDone;
+    final String touchSelectedFormat, touchShown, touchHidden;
+    final String[] touchActions;
+    final String hardwareMenu, hardwareTitle, hardwareHelp;
     final String capturePrompt, unboundKey, clearBindings;
     final String[] hardwareActions;
 
@@ -80,6 +85,24 @@ final class UiText {
         siteLabel = b.siteLabel;
         portMenuTitle = b.portMenuTitle;
         resumeGame = b.resumeGame;
+        touchMenu = b.touchMenu;
+        touchTitle = b.touchTitle;
+        touchHelp = b.touchHelp;
+        touchEnabled = b.touchEnabled;
+        touchDisabled = b.touchDisabled;
+        touchEdit = b.touchEdit;
+        touchReset = b.touchReset;
+        touchHint = b.touchHint;
+        touchSmaller = b.touchSmaller;
+        touchLarger = b.touchLarger;
+        touchToggle = b.touchToggle;
+        touchLessOpaque = b.touchLessOpaque;
+        touchMoreOpaque = b.touchMoreOpaque;
+        touchDone = b.touchDone;
+        touchSelectedFormat = b.touchSelectedFormat;
+        touchShown = b.touchShown;
+        touchHidden = b.touchHidden;
+        touchActions = b.touchActions;
         hardwareMenu = b.hardwareMenu;
         hardwareTitle = b.hardwareTitle;
         hardwareHelp = b.hardwareHelp;
@@ -107,7 +130,12 @@ final class UiText {
         String unpackingBundled, bundledReady, unpackFailedPrefix, unpackProgress;
         String cannotCreateFormat, cannotReplaceFormat, cannotRenameFormat;
         String siteLabel;
-        String portMenuTitle, resumeGame, hardwareMenu, hardwareTitle, hardwareHelp;
+        String portMenuTitle, resumeGame, touchMenu, touchTitle, touchHelp;
+        String touchEnabled, touchDisabled, touchEdit, touchReset, touchHint;
+        String touchSmaller, touchLarger, touchToggle, touchLessOpaque, touchMoreOpaque, touchDone;
+        String touchSelectedFormat, touchShown, touchHidden;
+        String[] touchActions;
+        String hardwareMenu, hardwareTitle, hardwareHelp;
         String capturePrompt, unboundKey, clearBindings;
         String[] hardwareActions;
         Builder app(String s) { appSubtitle = s; return this; }
@@ -157,6 +185,20 @@ final class UiText {
             cannotReplaceFormat = cannotReplace; cannotRenameFormat = cannotRename; return this;
         }
         Builder site(String s) { siteLabel = s; return this; }
+        Builder touchUi(String title, String resume, String menu, String panelTitle, String help,
+                        String on, String off, String edit, String reset, String hint,
+                        String smaller, String larger, String toggle, String lessOpaque,
+                        String moreOpaque, String done, String selectedFormat,
+                        String shown, String hidden, String... actions) {
+            portMenuTitle = title; resumeGame = resume; touchMenu = menu;
+            touchTitle = panelTitle; touchHelp = help;
+            touchEnabled = on; touchDisabled = off; touchEdit = edit; touchReset = reset;
+            touchHint = hint; touchSmaller = smaller; touchLarger = larger;
+            touchToggle = toggle; touchLessOpaque = lessOpaque; touchMoreOpaque = moreOpaque;
+            touchDone = done; touchSelectedFormat = selectedFormat;
+            touchShown = shown; touchHidden = hidden; touchActions = actions;
+            return this;
+        }
         Builder portMenu(String title, String resume, String menu, String hardwareTitleText,
                          String help, String capture, String unbound, String clear,
                          String... actions) {
@@ -205,6 +247,14 @@ final class UiText {
                     "请按下要绑定到「%s」的实体按键", "未绑定", "清除全部映射",
                     "射击", "Bomb（灵击）", "低速（Focus）", "暂停／返回",
                     "上", "下", "左", "右", "确认（Enter）", "跳过对话（Ctrl）")
+            .touchUi("移植菜单", "继续游戏", "屏幕触屏按键…", "屏幕触屏按键",
+                    "屏幕触屏按键默认关闭。打开总开关后，可逐个显示／隐藏按键，并进入布局编辑拖动位置、调整大小和透明度。设置仅保存在本机。",
+                    "开启", "关闭", "编辑按键与布局…", "恢复默认布局",
+                    "点选一个按键后拖动可改变位置；用下方按钮调整大小、透明度和显示状态。隐藏的按键会以淡轮廓显示，仍可选中编辑。",
+                    "缩小", "放大", "显示／隐藏", "更透明", "更清晰", "完成",
+                    "已选：%s · %d dp · %d%% · %s", "显示", "隐藏",
+                    "射击", "Bomb（灵击）", "低速（Focus）", "暂停／返回",
+                    "上", "下", "左", "右", "确认（Enter）", "跳过对话")
             .build();
 
     static final UiText EN = new Builder()
@@ -238,6 +288,14 @@ final class UiText {
                     "Press the physical button to bind to “%s”", "Unbound", "Clear all mappings",
                     "Shot", "Bomb", "Focus", "Pause / Back",
                     "Up", "Down", "Left", "Right", "Confirm (Enter)", "Skip dialogue (Ctrl)")
+            .touchUi("Port menu", "Resume game", "On-screen touch buttons…", "On-screen touch buttons",
+                    "On-screen touch buttons are off by default. Turn on the main switch to show or hide each button, then edit the layout to drag its position and change its size and opacity. Settings are saved on this device.",
+                    "on", "off", "Edit buttons and layout…", "Restore default layout",
+                    "Tap a button and drag to move it. The bar below changes its size, opacity and visibility. Hidden buttons remain as dim outlines and can still be selected.",
+                    "Smaller", "Larger", "Show / Hide", "Less opaque", "More opaque", "Done",
+                    "Selected: %s · %d dp · %d%% · %s", "Shown", "Hidden",
+                    "Shot", "Bomb", "Focus", "Pause",
+                    "Up", "Down", "Left", "Right", "Confirm", "Skip dialogue")
             .build();
 
     static final UiText JA = new Builder()
@@ -273,6 +331,14 @@ final class UiText {
                     "「%s」に割り当てる実機ボタンを押してください", "未設定", "すべての割り当てを解除",
                     "ショット", "ボム", "低速（フォーカス）", "ポーズ／戻る",
                     "上", "下", "左", "右", "決定（Enter）", "会話スキップ（Ctrl）")
+            .touchUi("移植版メニュー", "ゲームに戻る", "画面タッチボタン…", "画面タッチボタン",
+                    "画面タッチボタンは初期状態で無効です。総スイッチを入れると、ここで各ボタンの表示を切り替え、レイアウト編集で位置・大きさ・透明度を変更できます。設定はこの端末に保存されます。",
+                    "オン", "オフ", "ボタンと配置を編集…", "初期レイアウトに戻す",
+                    "ボタンを選んでドラッグすると移動できます。下のボタンで大きさ・透明度・表示を調整します。非表示のボタンも薄い輪郭で表示され、選んで編集できます。",
+                    "小さく", "大きく", "表示／非表示", "薄くする", "濃くする", "完了",
+                    "選択：%s・%d dp・%d%%・%s", "表示", "非表示",
+                    "ショット", "ボム", "低速", "ポーズ",
+                    "上", "下", "左", "右", "決定", "スキップ")
             .build();
 
     static final UiText RU = new Builder()
@@ -311,6 +377,15 @@ final class UiText {
                     "Выстрел", "Бомба", "Фокус", "Пауза / Назад",
                     "Вверх", "Вниз", "Влево", "Вправо", "Подтвердить (Enter)",
                     "Пропуск диалога (Ctrl)")
+            .touchUi("Меню порта", "Продолжить игру", "Экранные сенсорные кнопки…",
+                    "Экранные сенсорные кнопки",
+                    "Экранные сенсорные кнопки по умолчанию отключены. Включите общий переключатель, чтобы показывать или скрывать кнопки, а в редакторе менять их положение, размер и прозрачность. Настройки сохраняются на этом устройстве.",
+                    "вкл.", "выкл.", "Редактировать кнопки и раскладку…", "Вернуть раскладку по умолчанию",
+                    "Коснитесь кнопки и перетащите её, чтобы изменить положение. Нижняя панель меняет размер, прозрачность и видимость. Скрытые кнопки остаются бледным контуром и доступны для выбора.",
+                    "Меньше", "Больше", "Показать / скрыть", "Прозрачнее", "Ярче", "Готово",
+                    "Выбрано: %s · %d dp · %d%% · %s", "Показана", "Скрыта",
+                    "Выстрел", "Бомба", "Фокус", "Пауза",
+                    "Вверх", "Вниз", "Влево", "Вправо", "Подтвердить", "Пропуск")
             .build();
 
     static final UiText ES = new Builder()
@@ -349,6 +424,15 @@ final class UiText {
                     "Disparo", "Bomba", "Enfoque", "Pausa / Atrás",
                     "Arriba", "Abajo", "Izquierda", "Derecha", "Confirmar (Enter)",
                     "Saltar diálogo (Ctrl)")
+            .touchUi("Menú del port", "Reanudar juego", "Botones táctiles en pantalla…",
+                    "Botones táctiles en pantalla",
+                    "Los botones táctiles en pantalla están desactivados de forma predeterminada. Activa el interruptor general para mostrar u ocultar cada botón y entra en el editor de diseño para cambiar su posición, tamaño y opacidad. Los ajustes se guardan en este dispositivo.",
+                    "activado", "desactivado", "Editar botones y diseño…", "Restaurar diseño predeterminado",
+                    "Toca un botón y arrástralo para moverlo. La barra inferior ajusta su tamaño, opacidad y visibilidad. Los botones ocultos se ven como contornos tenues y se pueden seleccionar.",
+                    "Más pequeño", "Más grande", "Mostrar / ocultar", "Menos opaco", "Más opaco", "Listo",
+                    "Elegido: %s · %d dp · %d%% · %s", "Visible", "Oculto",
+                    "Disparo", "Bomba", "Enfoque", "Pausa",
+                    "Arriba", "Abajo", "Izquierda", "Derecha", "Confirmar", "Saltar diálogo")
             .build();
 
     static final UiText PT = new Builder()
@@ -390,5 +474,13 @@ final class UiText {
                     "Tiro", "Bomba", "Foco", "Pausar / Voltar",
                     "Cima", "Baixo", "Esquerda", "Direita", "Confirmar (Enter)",
                     "Pular diálogo (Ctrl)")
+            .touchUi("Menu do port", "Continuar jogo", "Botões de toque na tela…", "Botões de toque na tela",
+                    "Os botões de toque na tela vêm desativados por padrão. Ligue a chave geral para mostrar ou ocultar cada botão e abra o editor de layout para mudar posição, tamanho e opacidade. As configurações ficam salvas neste aparelho.",
+                    "ligado", "desligado", "Editar botões e layout…", "Restaurar layout padrão",
+                    "Toque em um botão e arraste para mover. A barra inferior ajusta tamanho, opacidade e visibilidade. Botões ocultos aparecem como contornos fracos e podem ser selecionados.",
+                    "Menor", "Maior", "Mostrar / ocultar", "Menos opaco", "Mais opaco", "Concluir",
+                    "Selecionado: %s · %d dp · %d%% · %s", "Visível", "Oculto",
+                    "Tiro", "Bomba", "Foco", "Pausa",
+                    "Cima", "Baixo", "Esquerda", "Direita", "Confirmar", "Pular diálogo")
             .build();
 }

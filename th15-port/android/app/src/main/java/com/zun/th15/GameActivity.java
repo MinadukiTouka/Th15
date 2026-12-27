@@ -40,6 +40,11 @@ public class GameActivity extends SDLActivity {
     private boolean appliedBeautification;
     private HardwareKeys hardwareKeys;
     private final Set<Integer> hardwareHeld = new HashSet<>();
+    private TouchButtons touchButtons;
+    private TouchButtonOverlay touchOverlay;
+    private boolean touchEditing;
+    private LinearLayout touchEditPanel;
+    private TextView touchEditStatus;
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private AlertDialog portMenuDialog;
     private boolean portMenuActive;
@@ -60,6 +65,7 @@ public class GameActivity extends SDLActivity {
     private static native void nativeSetHandedness(int leftHanded);
     private static native void nativeSetCheatMove(boolean on);
     private static native void nativeSetHardwareActions(int mask);
+    private static native void nativeSetOverlayActions(int mask);
     private static native void nativeSetPortMenuActive(boolean active);
 
     private static void tapEsc() {
@@ -90,6 +96,13 @@ public class GameActivity extends SDLActivity {
         }
     }
 
+    private void pushOverlayMask(int mask) {
+        try {
+            nativeSetOverlayActions(mask);
+        } catch (Throwable ignored) {
+        }
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -100,6 +113,7 @@ public class GameActivity extends SDLActivity {
         pushHandedness();
         pushCheatMove();
         hardwareKeys = new HardwareKeys(this);
+        touchButtons = new TouchButtons(this);
         appliedLanguage = LaunchSettings.gameLanguageIndex(this);
         try {
             nativeSetLanguage(appliedLanguage);
@@ -130,12 +144,18 @@ public class GameActivity extends SDLActivity {
         pushHandedness();
         pushCheatMove();
         if (hardwareKeys != null) hardwareKeys.reload();
+        if (touchButtons != null) touchButtons.reload();
         placeOverlay();
+        syncTouchOverlay();
         requestDisplayRefreshRate();
     }
 
     @Override
     public void onBackPressed() {
+        if (touchEditing) {
+            finishTouchLayoutEdit();
+            return;
+        }
         if (captureAction != 0) {
             cancelCapture();
             return;
@@ -163,7 +183,10 @@ public class GameActivity extends SDLActivity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (!hasFocus) clearHardwareState();
+        if (!hasFocus) {
+            clearHardwareState();
+            releaseTouchState();
+        }
     }
 
     /**
@@ -207,7 +230,8 @@ public class GameActivity extends SDLActivity {
         if (portMenuActive) {
             if (code == KeyEvent.KEYCODE_ESCAPE) {
                 if (action == KeyEvent.ACTION_UP) {
-                    if (portMenuDialog != null) portMenuDialog.cancel();
+                    if (touchEditing) finishTouchLayoutEdit();
+                    else if (portMenuDialog != null) portMenuDialog.cancel();
                     else closePortMenu();
                 }
                 return true;
@@ -252,16 +276,41 @@ public class GameActivity extends SDLActivity {
         portMenuActive = active;
         if (active) {
             clearHardwareState();
+            releaseTouchState();
+            if (overlay != null) overlay.setVisibility(View.GONE);
         } else {
             uiHandler.removeCallbacks(hardwareEscLongPress);
             hardwareEscDown = false;
             hardwareEscLongFired = false;
             clearHardwareState();
+            if (touchEditing && touchButtons != null) touchButtons.save();
+            touchEditing = false;
+            if (touchOverlay != null) touchOverlay.setEditMode(false);
+            removeTouchEditorPanel();
+            releaseTouchState();
+            if (overlay != null) overlay.setVisibility(View.VISIBLE);
         }
+        syncTouchOverlay();
         try {
             nativeSetPortMenuActive(active);
         } catch (Throwable ignored) {
         }
+    }
+
+    /** Hide the optional overlay in menus, unless it is the live layout editor. */
+    private void syncTouchOverlay() {
+        if (touchOverlay == null) return;
+        touchOverlay.setEditMode(touchEditing && portMenuActive);
+        boolean visible = (touchEditing && portMenuActive)
+                || (!portMenuActive && touchButtons != null && touchButtons.isEnabled());
+        touchOverlay.setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (!visible) touchOverlay.releaseTouches();
+        touchOverlay.invalidate();
+    }
+
+    private void releaseTouchState() {
+        if (touchOverlay != null) touchOverlay.releaseTouches();
+        pushOverlayMask(0);
     }
 
     private void installPortDialog(AlertDialog dialog) {
@@ -285,9 +334,10 @@ public class GameActivity extends SDLActivity {
         final UiText t = menuText();
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(t.portMenuTitle)
-                .setItems(new String[]{t.resumeGame, t.hardwareMenu}, (d, which) -> {
+                .setItems(new String[]{t.resumeGame, t.hardwareMenu, t.touchMenu}, (d, which) -> {
                     if (which == 0) closePortMenu();
                     else if (which == 1) showHardwareBindingsDialog();
+                    else if (which == 2) showTouchSettingsDialog();
                 })
                 .setNegativeButton(t.resumeGame, (d, which) -> closePortMenu())
                 .create();
@@ -396,6 +446,10 @@ public class GameActivity extends SDLActivity {
         hardwareEscLongFired = false;
         captureAction = 0;
         removeCapturePanel();
+        if (touchEditing && touchButtons != null) touchButtons.save();
+        touchEditing = false;
+        if (touchOverlay != null) touchOverlay.setEditMode(false);
+        removeTouchEditorPanel();
         AlertDialog dialog = portMenuDialog;
         portMenuDialog = null;
         if (dialog != null) {
@@ -405,6 +459,7 @@ public class GameActivity extends SDLActivity {
             }
         }
         setPortMenuActive(false);
+        syncTouchOverlay();
     }
 
     private void clearHardwareState() {
@@ -420,6 +475,174 @@ public class GameActivity extends SDLActivity {
             nativeSetHardwareActions(hardwareKeys == null ? 0 : hardwareKeys.maskForHeld(hardwareHeld));
         } catch (Throwable ignored) {
         }
+    }
+
+    private void showTouchSettingsDialog() {
+        final UiText t = menuText();
+        final boolean on = touchButtons.isEnabled();
+        final String[] items = new String[3 + TouchButtons.COUNT];
+        items[0] = t.touchTitle + ": " + (on ? t.touchEnabled : t.touchDisabled);
+        items[1] = t.touchEdit;
+        items[2] = t.touchReset;
+        for (int i = 0; i < TouchButtons.COUNT; i++) {
+            items[3 + i] = t.touchActions[i] + ": "
+                    + (touchButtons.control(i).visible ? t.touchShown : t.touchHidden);
+        }
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(t.touchTitle)
+                .setMessage(t.touchHelp)
+                .setItems(items, (d, which) -> {
+                    if (which == 0) {
+                        touchButtons.setEnabled(!on);
+                        touchButtons.save();
+                        syncTouchOverlay();
+                        showTouchSettingsDialog();
+                    } else if (which == 1) {
+                        beginTouchLayoutEdit();
+                    } else if (which == 2) {
+                        touchButtons.resetLayout();
+                        touchButtons.save();
+                        syncTouchOverlay();
+                        showTouchSettingsDialog();
+                    } else if (which >= 3 && which < items.length) {
+                        touchButtons.toggleVisible(which - 3);
+                        touchButtons.save();
+                        syncTouchOverlay();
+                        showTouchSettingsDialog();
+                    }
+                })
+                .setNegativeButton(t.resumeGame, (d, which) -> closePortMenu())
+                .create();
+        installPortDialog(dialog);
+    }
+
+    private void beginTouchLayoutEdit() {
+        if (touchEditing) return;
+        AlertDialog old = portMenuDialog;
+        portMenuDialog = null;
+        if (old != null) {
+            try { old.dismiss(); } catch (Throwable ignored) { }
+        }
+        touchEditing = true;
+        showTouchEditorPanel();
+        syncTouchOverlay();
+        updateTouchEditorStatus();
+        Toast.makeText(this, menuText().touchHint, Toast.LENGTH_LONG).show();
+    }
+
+    private void finishTouchLayoutEdit() {
+        if (!touchEditing) return;
+        touchEditing = false;
+        touchButtons.save();
+        if (touchOverlay != null) touchOverlay.setEditMode(false);
+        removeTouchEditorPanel();
+        syncTouchOverlay();
+        showTouchSettingsDialog();
+    }
+
+    /** Top floating editor toolbar. It never sends input bits; only edits layout. */
+    private void showTouchEditorPanel() {
+        if (touchEditPanel != null) return;
+        final UiText t = menuText();
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER_HORIZONTAL);
+        panel.setPadding(dp(8), dp(4), dp(8), dp(6));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xF0101828);
+        bg.setCornerRadius(dp(8));
+        bg.setStroke(dp(1), 0xFF8AB4F8);
+        panel.setBackground(bg);
+        touchEditStatus = new TextView(this);
+        touchEditStatus.setTextColor(0xFFFFF6D9);
+        touchEditStatus.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        touchEditStatus.setGravity(Gravity.CENTER);
+        touchEditStatus.setPadding(dp(4), 0, dp(4), dp(2));
+        panel.addView(touchEditStatus, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        LinearLayout tools = new LinearLayout(this);
+        tools.setOrientation(LinearLayout.HORIZONTAL);
+        tools.setGravity(Gravity.CENTER);
+        tools.addView(editorButton(t.touchSmaller, () -> adjustTouchButton(0)));
+        tools.addView(editorButton(t.touchLarger, () -> adjustTouchButton(1)));
+        tools.addView(editorButton(t.touchToggle, () -> adjustTouchButton(2)));
+        tools.addView(editorButton(t.touchLessOpaque, () -> adjustTouchButton(3)));
+        tools.addView(editorButton(t.touchMoreOpaque, () -> adjustTouchButton(4)));
+        tools.addView(editorButton(t.touchDone, this::finishTouchLayoutEdit));
+        panel.addView(tools, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
+                RelativeLayout.LayoutParams.WRAP_CONTENT, RelativeLayout.LayoutParams.WRAP_CONTENT);
+        params.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+        params.addRule(RelativeLayout.CENTER_HORIZONTAL);
+        params.setMargins(dp(8), dp(8), dp(8), dp(8));
+        mLayout.addView(panel, params);
+        panel.bringToFront();
+        touchEditPanel = panel;
+    }
+
+    private Button editorButton(String label, Runnable action) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        b.setTextColor(0xFFFFFFFF);
+        b.setPadding(dp(7), 0, dp(7), 0);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0x80405A85);
+        bg.setCornerRadius(dp(5));
+        bg.setStroke(Math.max(1, dp(1)), 0xAA8AB4F8);
+        b.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(38));
+        lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+        b.setLayoutParams(lp);
+        b.setOnClickListener(v -> action.run());
+        return b;
+    }
+
+    private void adjustTouchButton(int operation) {
+        int index = touchOverlay == null ? -1 : touchOverlay.selectedIndex();
+        if (index < 0 || index >= TouchButtons.COUNT) return;
+        int width = touchOverlay.getWidth(), height = touchOverlay.getHeight();
+        float density = getResources().getDisplayMetrics().density;
+        switch (operation) {
+            case 0: touchButtons.resizeBy(index, -TouchButtons.SIZE_STEP_DP, density, width, height); break;
+            case 1: touchButtons.resizeBy(index, TouchButtons.SIZE_STEP_DP, density, width, height); break;
+            case 2: touchButtons.toggleVisible(index); break;
+            case 3: touchButtons.opacityBy(index, -TouchButtons.OPACITY_STEP); break;
+            case 4: touchButtons.opacityBy(index, TouchButtons.OPACITY_STEP); break;
+            default: return;
+        }
+        touchButtons.save();
+        touchOverlay.invalidate();
+        updateTouchEditorStatus();
+    }
+
+    private void updateTouchEditorStatus() {
+        if (touchEditStatus == null || touchOverlay == null) return;
+        final UiText t = menuText();
+        int index = touchOverlay.selectedIndex();
+        if (index < 0 || index >= TouchButtons.COUNT) {
+            touchEditStatus.setText(t.touchHint);
+            return;
+        }
+        TouchButtons.Control c = touchButtons.control(index);
+        touchEditStatus.setText(String.format(Locale.ROOT, t.touchSelectedFormat,
+                t.touchActions[index], Math.round(c.diameterDp), Math.round(c.opacity * 100f),
+                c.visible ? t.touchShown : t.touchHidden));
+    }
+
+    private void removeTouchEditorPanel() {
+        if (touchEditPanel == null) return;
+        ViewGroup parent = (ViewGroup) touchEditPanel.getParent();
+        if (parent != null) parent.removeView(touchEditPanel);
+        touchEditPanel = null;
+        touchEditStatus = null;
     }
 
     /** Called from native libmain.so on the SDL thread. */
@@ -439,6 +662,19 @@ public class GameActivity extends SDLActivity {
 
     private void addOverlay() {
         if (mLayout == null) return;
+        touchOverlay = new TouchButtonOverlay(this, touchButtons);
+        touchOverlay.setListener(new TouchButtonOverlay.Listener() {
+            @Override public void onTouchActionMask(int mask) { pushOverlayMask(mask); }
+            @Override public void onSelectionChanged(int index) { updateTouchEditorStatus(); }
+            @Override public void onLayoutChanged() {
+                touchButtons.save();
+                updateTouchEditorStatus();
+            }
+        });
+        touchOverlay.setVisibility(View.GONE);
+        mLayout.addView(touchOverlay, new RelativeLayout.LayoutParams(
+                RelativeLayout.LayoutParams.MATCH_PARENT, RelativeLayout.LayoutParams.MATCH_PARENT));
+
         overlay = new LinearLayout(this);
         overlay.setOrientation(LinearLayout.HORIZONTAL);
 
