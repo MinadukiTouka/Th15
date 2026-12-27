@@ -40,7 +40,7 @@ If any rights holder believes this project infringes their rights, please contac
 - 游戏核心：[Ritosa2333/th15](https://github.com/Ritosa2333/th15) 的 C++ 重写
 - 平台基线：[saekaze/th15-switch](https://github.com/saekaze/th15-switch)（Switch 原生移植）
 - Android 层：SDL2、OpenGL ES 3、Android 音频输出、Java 启动器、Gradle/NDK 打包
-- 当前源码版本：`1.2.0`（`versionCode 10200`，**未构建**，新增长按Esc移植菜单、实体硬件按键一对一映射，以及默认关闭的屏幕触屏按键布局编辑）。最新本地构建为`1.1.1`（未推送）；GitHub最新Release仍是`v1.1.0`。包名 `com.zun.th15`。
+- 当前版本：`1.2.0`（`versionCode 10200`，公开包与 full 已在本地构建，**尚未真机验证/未推送**）。新增长按Esc移植菜单、实体硬件按键一对一映射，以及默认关闭的屏幕触屏按键布局编辑。最新GitHub Release仍是`v1.1.0`。包名 `com.zun.th15`。
 - 官网 / 发布站：<https://minadukitouka.github.io/touka-touhou-droid/>
 - 发布包：[GitHub Releases](https://github.com/MinadukiTouka/Th15/releases)
 
@@ -73,9 +73,9 @@ If any rights holder believes this project infringes their rights, please contac
 - [x] v1.1.0 最终公开包构建并安装到荣耀JDY-AN00：Gradle/NDK成功，版本码实际10100；真机日志中位60.3fps、无fatal；Launcher补竖屏锁
 - [x] 荣耀公有目录 `/sdcard/我的文件/` 已放原版 `th15.dat`/`thbgm.dat`，SHA-256与本地一致
 - [x] v1.1.1 修复高刷新率手机强制每vsync至少1 tick导致>60fps/加速：允许0 tick、保留有符号余量保持长期60Hz；公开包已构建，未推GitHub
-- [ ] v1.2.0 源码：游戏内长按Esc移植菜单、实体键一对一重绑定（音量/键盘/手柄按键）、本地持久化；未构建，参见docs/23
-- [ ] v1.2.0 源码：默认关闭、仅移植菜单可开启的屏幕触屏按键；可逐键显隐、拖动、调大小/透明度和恢复默认，原游戏触屏手势保持；未构建/未真机
-- [ ] v1.2.0 源码：每面结束析构旧面后释放可重建资源缓存/死亡动画池/渲染scratch/旧BGM解码缓存并归还堆页；未构建、未测内存数值
+- [x] v1.2.0 已本地构建公开包与full：游戏内长按Esc移植菜单、实体键一对一重绑定（音量/键盘/手柄按键）、本地持久化；尚未真机验证，参见docs/23和docs/24
+- [x] v1.2.0 已本地构建公开包与full：默认关闭、仅移植菜单可开启的屏幕触屏按键；可逐键显隐、拖动、调大小/透明度和恢复默认，原游戏触屏手势保持；尚未真机验证
+- [x] v1.2.0 已本地构建公开包与full：每面结束析构旧面后释放可重建资源缓存/死亡动画池/渲染scratch/旧BGM解码缓存并归还堆页；尚未真机验证、未测内存数值
 - [ ] 英文排版/富文本/ruby 完整适配：当前试验版仅纯文字与兼容图片，见 `localization/en/README.md`
 
 本项目已经通过测试，但任何软件都无法保证没有缺陷；实际使用中仍可能存在尚未探出的 bug，
@@ -90,7 +90,7 @@ If any rights holder believes this project infringes their rights, please contac
 - **Bomb**：点击惯用手一侧的黑边，不使用双击 Bomb
 - **惯用手**：在启动器切换。右手模式下 Esc 在左上、Bomb 黑边在右侧；左手模式相反
 - **Esc / 返回**：细 `≡` 与圆形 `Esc` 浮层、系统返回键都映射为 Esc
-- **移植菜单（v1.2.0 源码）**：长按浮层 `≡`/`Esc` 打开 Android 移植菜单；物理 Esc 短按Esc，长按600ms同一菜单。菜单中可暂停游戏，并分别进入实体硬件按键映射、屏幕触屏按键设置；尚未构建真机验证
+- **移植菜单（v1.2.0 已构建）**：长按浮层 `≡`/`Esc` 打开 Android 移植菜单；物理 Esc 短按Esc，长按600ms同一菜单。菜单中可暂停游戏，并分别进入实体硬件按键映射、屏幕触屏按键设置；尚未真机验证
 - **自定义实体按键（v1.2.0 源码）**：菜单→实体按键映射→选动作→按物理键捕获；支持音量键、外接键盘、手柄按键，一对一保存于本机；Esc/返回/Home/电源等保留键除外
 - **可自定义屏幕触屏按键（v1.2.0 源码）**：默认关闭，仅菜单→屏幕触屏按键…可手动开启；开启后默认显示Shot/Bomb/Focus，其余动作可在逐键列表显示或隐藏；编辑器可拖动位置、调大小/透明度、恢复默认。布局保存在本机
 - **作弊移动**：启动器开关，默认关闭；开启后自机移动不受每帧速度上限约束
