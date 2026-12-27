@@ -62,3 +62,4 @@
 | D-058 | 荣耀实测不夸大优化收益 | 最终v1.1.0日志34样本 | 中位60.3fps、min49.5、无fatal；没有同场景旧版A/B，只证明候选能编译运行，继续保留待量测 |
 | D-059 | v1.1.0发布剥离测试报告工具 | 最终包已构建/手机复验 | 按TH10 release做法移除每秒perf日志、Renderer Statistics/flush计数、Audio statistics、defer_draws A/B开关；保留启动/fatal诊断与原有FPS角标。最终hash a9f0... |
 | D-061 | v1.1.1高刷屏必须允许0 tick | 公开包已构建，未推GitHub | 旧max(ticks,1)让未锁60Hz的120Hz面板每秒跑120tick。改有符号余量累加，0 tick不step/不swap；仿真各高刷60tick/s。未采用TH10非负累加器（144Hz仿真72tick/s） |
+| D-062 | v1.2.0 自定义实体键与移植菜单参考TH08 | 源码完成，用户要求先不构建 | TH08为长按触屏Esc≥600ms+暂停dim菜单；TH08无实体键重映射可抄。TH15用Java AlertDialog菜单+捕获面板、HardwareKeys一对一prefs存储、JNI原子mask并入GameInput；物理Esc600ms，触屏系统长按约500ms；未编译未真机 |

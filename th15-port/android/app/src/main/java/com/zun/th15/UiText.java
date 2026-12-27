@@ -25,6 +25,9 @@ final class UiText {
     final String unpackingBundled, bundledReady, unpackFailedPrefix, unpackProgress;
     final String cannotCreateFormat, cannotReplaceFormat, cannotRenameFormat;
     final String siteLabel;
+    final String portMenuTitle, resumeGame, hardwareMenu, hardwareTitle, hardwareHelp;
+    final String capturePrompt, unboundKey, clearBindings;
+    final String[] hardwareActions;
 
     private UiText(Builder b) {
         appSubtitle = b.appSubtitle;
@@ -75,6 +78,15 @@ final class UiText {
         cannotReplaceFormat = b.cannotReplaceFormat;
         cannotRenameFormat = b.cannotRenameFormat;
         siteLabel = b.siteLabel;
+        portMenuTitle = b.portMenuTitle;
+        resumeGame = b.resumeGame;
+        hardwareMenu = b.hardwareMenu;
+        hardwareTitle = b.hardwareTitle;
+        hardwareHelp = b.hardwareHelp;
+        capturePrompt = b.capturePrompt;
+        unboundKey = b.unboundKey;
+        clearBindings = b.clearBindings;
+        hardwareActions = b.hardwareActions;
     }
 
     private static final class Builder {
@@ -95,6 +107,9 @@ final class UiText {
         String unpackingBundled, bundledReady, unpackFailedPrefix, unpackProgress;
         String cannotCreateFormat, cannotReplaceFormat, cannotRenameFormat;
         String siteLabel;
+        String portMenuTitle, resumeGame, hardwareMenu, hardwareTitle, hardwareHelp;
+        String capturePrompt, unboundKey, clearBindings;
+        String[] hardwareActions;
         Builder app(String s) { appSubtitle = s; return this; }
         Builder ui(String title, String auto, String cancelText) {
             uiLanguageTitle = title; uiLanguageAuto = auto; cancel = cancelText; return this;
@@ -142,6 +157,14 @@ final class UiText {
             cannotReplaceFormat = cannotReplace; cannotRenameFormat = cannotRename; return this;
         }
         Builder site(String s) { siteLabel = s; return this; }
+        Builder portMenu(String title, String resume, String menu, String hardwareTitleText,
+                         String help, String capture, String unbound, String clear,
+                         String... actions) {
+            portMenuTitle = title; resumeGame = resume; hardwareMenu = menu;
+            hardwareTitle = hardwareTitleText; hardwareHelp = help;
+            capturePrompt = capture; unboundKey = unbound; clearBindings = clear;
+            hardwareActions = actions; return this;
+        }
         UiText build() { return new UiText(this); }
     }
 
@@ -177,6 +200,11 @@ final class UiText {
             .unpacking("正在释放内置数据…", "内置数据已释放", "释放失败：",
                     "释放 %s：%d%%", "无法创建 %s", "无法替换 %s", "无法重命名 %s")
             .site("官网")
+            .portMenu("移植菜单", "继续游戏", "实体按键映射…", "实体按键映射",
+                    "选择一个动作，然后按下要绑定的实体按键。映射保存在本机，重启游戏后仍有效。",
+                    "请按下要绑定到「%s」的实体按键", "未绑定", "清除全部映射",
+                    "射击", "Bomb（灵击）", "低速（Focus）", "暂停／返回",
+                    "上", "下", "左", "右", "确认（Enter）", "跳过对话（Ctrl）")
             .build();
 
     static final UiText EN = new Builder()
@@ -205,6 +233,11 @@ final class UiText {
                     "Extracting %s: %d%%", "Unable to create %s", "Unable to replace %s",
                     "Unable to rename %s")
             .site("Official site")
+            .portMenu("Port menu", "Resume game", "Hardware button mappings…", "Hardware button mappings",
+                    "Choose an action, then press the physical button to assign to it. Mappings are saved on this device and persist across restarts.",
+                    "Press the physical button to bind to “%s”", "Unbound", "Clear all mappings",
+                    "Shot", "Bomb", "Focus", "Pause / Back",
+                    "Up", "Down", "Left", "Right", "Confirm (Enter)", "Skip dialogue (Ctrl)")
             .build();
 
     static final UiText JA = new Builder()
@@ -235,6 +268,11 @@ final class UiText {
                     "%s を展開中：%d%%", "%s を作成できません", "%s を置き換えできません",
                     "%s の名前を変更できません")
             .site("公式サイト")
+            .portMenu("移植版メニュー", "ゲームに戻る", "実機ボタンの割り当て…", "実機ボタンの割り当て",
+                    "割り当てる操作を選び、その操作に設定したい実機ボタンを押してください。設定はこの端末に保存され、再起動後も有効です。",
+                    "「%s」に割り当てる実機ボタンを押してください", "未設定", "すべての割り当てを解除",
+                    "ショット", "ボム", "低速（フォーカス）", "ポーズ／戻る",
+                    "上", "下", "左", "右", "決定（Enter）", "会話スキップ（Ctrl）")
             .build();
 
     static final UiText RU = new Builder()
@@ -266,6 +304,13 @@ final class UiText {
                     "Не удалось создать %s", "Не удалось заменить %s",
                     "Не удалось переименовать %s")
             .site("Официальный сайт")
+            .portMenu("Меню порта", "Продолжить игру", "Назначение физических кнопок…",
+                    "Назначение физических кнопок",
+                    "Выберите действие, затем нажмите физическую кнопку для назначения. Назначения сохраняются на этом устройстве после перезапуска.",
+                    "Нажмите физическую кнопку для действия «%s»", "Не назначено", "Сбросить все назначения",
+                    "Выстрел", "Бомба", "Фокус", "Пауза / Назад",
+                    "Вверх", "Вниз", "Влево", "Вправо", "Подтвердить (Enter)",
+                    "Пропуск диалога (Ctrl)")
             .build();
 
     static final UiText ES = new Builder()
@@ -298,6 +343,12 @@ final class UiText {
                     "Error al extraer: ", "Extrayendo %s: %d%%",
                     "No se puede crear %s", "No se puede reemplazar %s", "No se puede renombrar %s")
             .site("Sitio oficial")
+            .portMenu("Menú del port", "Reanudar juego", "Asignar botones físicos…", "Botones físicos",
+                    "Elige una acción y pulsa el botón físico que quieras asignar. Las asignaciones se guardan en este dispositivo y se conservan al reiniciar.",
+                    "Pulsa el botón físico para asignar «%s»", "Sin asignar", "Borrar todas las asignaciones",
+                    "Disparo", "Bomba", "Enfoque", "Pausa / Atrás",
+                    "Arriba", "Abajo", "Izquierda", "Derecha", "Confirmar (Enter)",
+                    "Saltar diálogo (Ctrl)")
             .build();
 
     static final UiText PT = new Builder()
@@ -332,5 +383,12 @@ final class UiText {
                     "Não foi possível criar %s", "Não foi possível substituir %s",
                     "Não foi possível renomear %s")
             .site("Site oficial")
+            .portMenu("Menu do port", "Continuar jogo", "Mapear botões físicos…", "Botões físicos",
+                    "Escolha uma ação e pressione o botão físico que deseja atribuir. Os mapeamentos ficam salvos neste aparelho e continuam após reiniciar.",
+                    "Pressione o botão físico para atribuir a “%s”", "Sem atribuição",
+                    "Limpar todos os mapeamentos",
+                    "Tiro", "Bomba", "Foco", "Pausar / Voltar",
+                    "Cima", "Baixo", "Esquerda", "Direita", "Confirmar (Enter)",
+                    "Pular diálogo (Ctrl)")
             .build();
 }

@@ -10,6 +10,7 @@
 #include "Platform.hpp"
 #include "SdlCompat.hpp"
 #include "../game/GameKeyboard.hpp"
+#include <atomic>
 #include "../portable/sdl/FrameCadence.hpp"
 #include "../portable/input/TouchController.hpp"
 #include <algorithm>
@@ -38,6 +39,12 @@ double fire_until=0;                // hold-to-shoot grace after the last lift
 std::uint32_t bomb_serial=0, escape_serial=0; // black-bar Bomb / overlay Esc
 int bomb_side=1;                    // +1 right bar (right-handed), -1 left bar
 bool cheat_move=false;              // uncapped touch drag, launcher option
+// User-assigned physical buttons (volume keys, keyboards, gamepad buttons).
+// Java translates Android key events to TH15's game action bits; zero means
+// no mapping is held. Atomic because JNI writes from the Android UI thread.
+std::atomic<u32> hardware_actions{0};
+// While the Android port menu is open it owns input and pauses the game host.
+std::atomic<bool> port_menu_active{false};
 double window_start=0;u32 window_ticks=0;float measured_fps=60;
 // Presentation counts committed frames, independently of simulation ticks
 // and replay acceleration (upstream's on-screen FPS figure).
@@ -55,6 +62,7 @@ Key* key(const char* code){for(auto& k:keyboard_map)if(!std::strcmp(k.code,code)
 void host_key(const char* code,bool down){if(auto* k=key(code))k->hosted=down;}
 void clear_inputs(){
     for(auto& k:keyboard_map)k.hosted=false;gestures.reset();controls={};fingers.clear();fire_until=0;
+    hardware_actions.store(0);
     if(app){app->keyboard_state={};app->touch={};if(app->scene())app->scene()->battle.player->motion.touch={};}
 }
 touhou::input::TouchState touch_state(){
@@ -136,7 +144,7 @@ bool sample_and_tick(){
     app->keyboard_state.format=2;for(u32 i=0;i<256;i++)app->keyboard_state.keys[i]=keys[i]?128:0;
     const auto sample=gestures.sample(touch_state(),SDL_GetTicks(),keys[16],keys[37]||keys[38]||keys[39]||keys[40]);
     for(u32 i=0;i<256;i++)keys[i]=keys[i]||sample.keys[i];app->touch={sample.motion,sample.x,sample.y};
-    const u32 held=keyboard_keys(keys)|controller_keys(pad);controls.update(held);app->controller_buttons=pad.buttons;
+    const u32 held=keyboard_keys(keys)|controller_keys(pad)|hardware_actions.load();controls.update(held);app->controller_buttons=pad.buttons;
     app->numbered_chapter=0;for(u32 i=1;i<=9;i++)if(keys[48+i]){app->numbered_chapter=i;break;}
     const bool ok=app->step(controls.held,controls.pressed,controls.repeated,measured_fps,false);
     const double now=host::seconds();if(!window_start)window_start=now;
@@ -193,6 +201,8 @@ void fatal(const std::string& message){
 void request_escape(){++escape_serial;}
 void set_handedness(bool left){bomb_side=left?-1:1;}
 void set_cheat_move(bool on){cheat_move=on;}
+void set_hardware_actions(u32 mask){hardware_actions.store(mask);}
+void set_port_menu_active(bool on){port_menu_active.store(on);}
 void set_beautification(bool enabled){
     host::set_beautification_enabled(enabled);
     host::log("beautification requested=%d",enabled?1:0);
@@ -259,6 +269,12 @@ extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetHanded
 extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetCheatMove(JNIEnv*,jclass,jboolean on){
     th15::sdl::set_cheat_move(on!=JNI_FALSE);
 }
+extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetHardwareActions(JNIEnv*,jclass,jint mask){
+    th15::sdl::set_hardware_actions(u32(mask));
+}
+extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetPortMenuActive(JNIEnv*,jclass,jboolean on){
+    th15::sdl::set_port_menu_active(on!=JNI_FALSE);
+}
 extern "C" JNIEXPORT void JNICALL Java_com_zun_th15_GameActivity_nativeSetBeautification(JNIEnv*,jclass,jboolean enabled){
     th15::sdl::set_beautification(enabled!=JNI_FALSE);
 }
@@ -282,7 +298,7 @@ int main(int argc,char** argv){
     // so the long-run rate stays exactly 60 Hz. Never force at least one tick
     // per callback: that made high-refresh phones run faster than 60 Hz.
     constexpr double interval=touhou::sdl::FrameCadence::interval;
-    double accumulator=0,previous=host::seconds();bool running=true,ok=true,foreground=true;
+    double accumulator=0,previous=host::seconds();bool running=true,ok=true,foreground=true,menu_was_open=false;
     presentation_start=previous;
     while(running&&ok
 #ifdef __SWITCH__
@@ -293,10 +309,16 @@ int main(int argc,char** argv){
             if(e.type==SDL_QUIT)running=false;
             else if(e.type==SDL_FINGERDOWN||e.type==SDL_FINGERUP||e.type==SDL_FINGERMOTION)touch_event(e);
             else if(e.type==SDL_APP_WILLENTERBACKGROUND){foreground=false;clear_inputs();if(app)app->audio_device.suspend(true);}
-            else if(e.type==SDL_APP_DIDENTERFOREGROUND){foreground=true;clear_inputs();previous=host::seconds();accumulator=0;if(app)app->audio_device.suspend(false);}
+            else if(e.type==SDL_APP_DIDENTERFOREGROUND){foreground=true;clear_inputs();previous=host::seconds();accumulator=0;if(app)app->audio_device.suspend(port_menu_active.load());}
             else if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_FOCUS_LOST)clear_inputs();
         }
+        // The port menu pauses game updates/audio traffic while Java owns the
+        // dimmed UI. Reset pacing on both edges so time spent in the menu is
+        // not replayed as catch-up ticks when resuming.
+        const bool menu_open=port_menu_active.load();
+        if(menu_open!=menu_was_open){clear_inputs();if(app)app->audio_device.suspend(menu_open||!foreground);previous=host::seconds();accumulator=0;menu_was_open=menu_open;}
         if(!foreground){SDL_Delay(16);continue;}
+        if(menu_open){SDL_Delay(16);continue;}
         const double now=host::seconds(),delta=std::clamp(now-previous,0.,.1);previous=now;
         // Allow zero ticks on faster panels; round to the nearest 60 Hz tick
         // and keep the signed phase remainder. Clamping the negative remainder

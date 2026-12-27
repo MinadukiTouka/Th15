@@ -40,7 +40,7 @@ If any rights holder believes this project infringes their rights, please contac
 - 游戏核心：[Ritosa2333/th15](https://github.com/Ritosa2333/th15) 的 C++ 重写
 - 平台基线：[saekaze/th15-switch](https://github.com/saekaze/th15-switch)（Switch 原生移植）
 - Android 层：SDL2、OpenGL ES 3、Android 音频输出、Java 启动器、Gradle/NDK 打包
-- 当前公开版本：`1.1.1`（`versionCode 10101`），包名 `com.zun.th15`。v1.1.1公开包已本地构建（当前无设备连接，未安装）；OnePlus已安装v1.1.0 full，荣耀JDY-AN00已安装v1.1.0公开版并验证。
+- 当前源码版本：`1.2.0`（`versionCode 10200`，**未构建**，新增实体按键自定义与长按Esc移植菜单）。最新本地构建为`1.1.1`（未推送）；GitHub最新Release仍是`v1.1.0`。包名 `com.zun.th15`。
 - 官网 / 发布站：<https://minadukitouka.github.io/touka-touhou-droid/>
 - 发布包：[GitHub Releases](https://github.com/MinadukiTouka/Th15/releases)
 
@@ -73,6 +73,7 @@ If any rights holder believes this project infringes their rights, please contac
 - [x] v1.1.0 最终公开包构建并安装到荣耀JDY-AN00：Gradle/NDK成功，版本码实际10100；真机日志中位60.3fps、无fatal；Launcher补竖屏锁
 - [x] 荣耀公有目录 `/sdcard/我的文件/` 已放原版 `th15.dat`/`thbgm.dat`，SHA-256与本地一致
 - [x] v1.1.1 修复高刷新率手机强制每vsync至少1 tick导致>60fps/加速：允许0 tick、保留有符号余量保持长期60Hz；公开包已构建，未推GitHub
+- [ ] v1.2.0 源码：游戏内长按Esc移植菜单、实体键一对一重绑定（音量/键盘/手柄按键）、本地持久化；未构建，参见docs/23
 - [ ] 英文排版/富文本/ruby 完整适配：当前试验版仅纯文字与兼容图片，见 `localization/en/README.md`
 
 本项目已经通过测试，但任何软件都无法保证没有缺陷；实际使用中仍可能存在尚未探出的 bug，
@@ -87,6 +88,8 @@ If any rights holder believes this project infringes their rights, please contac
 - **Bomb**：点击惯用手一侧的黑边，不使用双击 Bomb
 - **惯用手**：在启动器切换。右手模式下 Esc 在左上、Bomb 黑边在右侧；左手模式相反
 - **Esc / 返回**：细 `≡` 与圆形 `Esc` 浮层、系统返回键都映射为 Esc
+- **移植菜单（v1.2.0 源码）**：长按浮层 `≡`/`Esc` 打开 Android 移植菜单；物理 Esc 短按Esc，长按600ms同一菜单。菜单中可暂停游戏并配置实体按键映射，尚未构建真机验证
+- **自定义实体按键（v1.2.0 源码）**：菜单→实体按键映射→选动作→按物理键捕获；支持音量键、外接键盘、手柄按键，一对一保存于本机；Esc/返回/Home/电源等保留键除外
 - **作弊移动**：启动器开关，默认关闭；开启后自机移动不受每帧速度上限约束
 - **帧率**：游戏逻辑固定 60 Hz，启动后请求面板的 60 Hz 显示模式
 
