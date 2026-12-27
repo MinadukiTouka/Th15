@@ -105,6 +105,10 @@ void ApplicationState::release_run(){
  run.reset();if(had_run){fades.clear();for(const auto bank:{0,2,8})animations.retire_resource(bank);restart_handle=restart_effect_handle=transition_overlay=0;}animations.collect_resources();for(auto& callback:animation_updates)callback.enabled=true;
  if(!scene_effects&&initialized)scene_effects=std::make_unique<AnmSceneEffects>(animations,environment.game_rng,visual,8);
  environment.paused=false;environment.screen_translation={};environment.background_delta={};environment.screen_offsets={320,16,320,16};environment.playfield_origin={128,16};views.configure(environment);renderer.invalidate();graphics.backend.pipeline()=touhou::graphics::PipelineState{};graphics.configure_game(1);
+ // The active stage is being discarded (ending/title/practice exit), not a
+ // next-stage handoff. Release the same scratch caches even when there is no
+ // previous-background transition to reach release_background().
+ if(had_run)release_stage_memory();
 }
 bool ApplicationState::begin_title(i32 reason){
  remember_title();ending.reset();title.reset();release_run();current_destination=4;

@@ -3,7 +3,9 @@ namespace th15 {
 BulletManager::BulletManager(BulletManagerHost& h):slots(capacity),host(h){reset();}
 void BulletManager::reset(){
     free_head=active_head=none;error.clear();visible_count=0;minimum_distance_squared=0;cancellation_rewards.count=0;
-    for(auto& group:draw_groups)group.clear();
+    // reset() runs when a stage is entered; return the previous stage's
+    // peak-sized draw lists instead of retaining those allocations all run.
+    for(auto& group:draw_groups){group.clear();group.shrink_to_fit();}
     for(u32 i=0;i<capacity;i++){
         auto& slot=slots[i];slot.state=BulletState{};auto& s=slot.state;const Timer zero{0,0,0,0,0};
         s.boost=s.acceleration.timer=s.approach.timer=s.angular.timer=s.drift.timer=s.position_curve.timer=s.turn.timer=s.wait=s.invulnerability=s.freeze=s.lifetime=s.spawn=s.graze_flash=s.graze_duration=zero;

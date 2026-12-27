@@ -74,6 +74,7 @@ If any rights holder believes this project infringes their rights, please contac
 - [x] 荣耀公有目录 `/sdcard/我的文件/` 已放原版 `th15.dat`/`thbgm.dat`，SHA-256与本地一致
 - [x] v1.1.1 修复高刷新率手机强制每vsync至少1 tick导致>60fps/加速：允许0 tick、保留有符号余量保持长期60Hz；公开包已构建，未推GitHub
 - [ ] v1.2.0 源码：游戏内长按Esc移植菜单、实体键一对一重绑定（音量/键盘/手柄按键）、本地持久化；未构建，参见docs/23
+- [ ] v1.2.0 源码：每面结束析构旧面后释放可重建资源缓存/死亡动画池/渲染scratch/旧BGM解码缓存并归还堆页；未构建、未测内存数值
 - [ ] 英文排版/富文本/ruby 完整适配：当前试验版仅纯文字与兼容图片，见 `localization/en/README.md`
 
 本项目已经通过测试，但任何软件都无法保证没有缺陷；实际使用中仍可能存在尚未探出的 bug，

@@ -36,4 +36,7 @@ bool read_file(const std::string& path,std::vector<u8>& data,u64 limit);
 bool write_file(const std::string& path,const u8* data,size_t size);
 inline bool write_file(const std::string& path,const std::vector<u8>& data){return write_file(path,data.data(),data.size());}
 double seconds();
+// Best-effort: after stage-owned allocations are destroyed, ask the platform
+// allocator to return its free pages. Never relied upon for correctness.
+void release_unused_heap();
 }

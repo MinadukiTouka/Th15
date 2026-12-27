@@ -19,6 +19,7 @@ class RunSession final:private SessionGameplayServices,private SceneActivationSe
  ReplayRunState replay_state();StageGameplay& scene(){return *run.scene();}
  bool ending_fade()override;bool finish_replay()override;
  bool destination(SessionDestination)override;bool load_scene(bool&)override;bool activate_scene()override;bool release_background()override;
+ bool release_stage_memory()override{return platform.release_stage_memory();}
  bool load_checkpoint_file(bool&)override;bool restart_overlay(i32)override;bool restart_effect(i32)override;
  bool prepare_stage_music()override;bool start_stage_music()override;bool start_boss_music()override;bool seek_stage_music(double)override;
  bool demo_fade()override;bool update_overlays()override;

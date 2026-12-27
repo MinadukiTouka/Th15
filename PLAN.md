@@ -8,6 +8,7 @@
 - [x] native atomic硬件动作并进held；菜单激活暂停step/audio并清计时，失焦/后台清held防卡键。
 - [x] UiText六语言新增菜单文案；javac独立检查通过；默认版本1.2.0/10200；未Gradle/NDK、未构建/未真机。
 - [ ] 获准构建后按docs/23测试清单验菜单、键位、生命周期；物理Esc600ms已做，触屏使用系统长按阈值。
+- [x] 每面末尾内存回收源码：旧面previous析构后统一清resource_cache、死动画池/退休bank、渲染scratch、停止的旧BGM缓存，敌机/弹幕组缩容；Android mallopt(M_PURGE) 尽力归还堆页；未构建。
 
 ## v1.1.1 高刷新率固定60Hz修复（2026-12-27，公开包已构建）
 

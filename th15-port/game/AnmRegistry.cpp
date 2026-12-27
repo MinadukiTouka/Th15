@@ -2,6 +2,12 @@
 #include "AnmOverlay.hpp"
 #include <algorithm>
 namespace th15 {
+void AnmRegistry::release_stage_memory(){
+    for(auto& layer:layers)if(layer.empty())std::vector<AnmVm*>().swap(layer);
+    if(pending_deletion.empty())std::vector<Node*>().swap(pending_deletion);
+    for(auto& node:pool)if(node&&!node->active){nodes.erase(&node->vm);node.reset();}
+    nodes.rehash(0); // invalidates iterators only; active node addresses stay stable
+}
 void AnmRegistry::retire_resource(const AnmResource* resource)noexcept{if(!resource)return;for(auto& group:groups)for(auto* entry:group)if(entry->vm.resource==resource)entry->vm.visual.render_flags=(entry->vm.visual.render_flags&~64u)|32u;}
 bool AnmRegistry::references_resource(const AnmResource* resource)const noexcept{
  if(!resource)return false;const auto uses=[&](auto&& self,const AnmVm& vm)->bool{if(vm.resource==resource||vm.sprite_resource==resource)return true;if(vm.geometry.overlay)for(const auto& panel:vm.geometry.overlay->panels)if(panel&&self(self,*panel))return true;return false;};

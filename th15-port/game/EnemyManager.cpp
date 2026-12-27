@@ -30,5 +30,5 @@ bool EnemyManager::update(){
     auto next=active.begin();while(next!=active.end()){auto current=next++;auto& enemy=**current;const int result=enemy.state.flags&0x2000000?-1:enemy.step(rate,background_delta);if(result==-2){error=enemy.error;return false;}if(result){if(!erase(current))return false;}else enemy.clear_update_guard();}
     const float current=world.current_rate(rate);timer.tick(&current);return true;
 }
-bool EnemyManager::clear(){while(!active.empty())if(!erase(active.begin()))return false;error.clear();return true;}
+bool EnemyManager::clear(){while(!active.empty())if(!erase(active.begin()))return false;error.clear();world.enemies.shrink_to_fit();return true;}
 }

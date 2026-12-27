@@ -36,6 +36,9 @@ public:
     bool preserve_embedded_children(AnmVm&);
     bool retire_children(AnmVm&);
     void retire_resource(const AnmResource* resource)noexcept;
+    // Stage boundary only: free inactive pool nodes and excess container
+    // capacity. Active nodes/handles and free-list generation rules stay intact.
+    void release_stage_memory();
     bool references_resource(const AnmResource*)const noexcept;
     bool update(bool alternate,Rng&,float rate);
     bool pause_tree(AnmVm&,bool paused);

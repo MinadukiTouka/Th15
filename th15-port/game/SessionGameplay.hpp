@@ -8,6 +8,7 @@ struct SessionGameplayServices {
  virtual ~SessionGameplayServices()=default;
  virtual bool ending_fade()=0;virtual bool finish_replay()=0;virtual bool destination(SessionDestination)=0;
  virtual bool load_scene(bool& waiting)=0;virtual bool activate_scene()=0;virtual bool release_background()=0;
+ virtual bool release_stage_memory()=0;
  virtual bool load_checkpoint_file(bool& restored)=0;virtual bool restart_overlay(i32 script)=0;virtual bool restart_effect(i32 label)=0;
  virtual bool prepare_stage_music()=0;virtual bool start_stage_music()=0;virtual bool start_boss_music()=0;virtual bool seek_stage_music(double seconds)=0;
  virtual bool demo_fade()=0;virtual bool update_overlays()=0;

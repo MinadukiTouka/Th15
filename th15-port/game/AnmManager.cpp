@@ -6,6 +6,12 @@ void AnmManager::collect_resources(){
   if(referenced){++next;continue;}if(resource_release)resource_release(*resource);next=retired_banks.erase(next);
  }
 }
+void AnmManager::request_stage_memory_release(){
+    collect_resources();
+    registry.release_stage_memory();
+    if(retired_banks.empty()){std::vector<std::unique_ptr<Bank>>().swap(retired_banks);resource_names.rehash(0);}
+    trim_released=true;
+}
 bool AnmManager::load(i32 id,const u8* bytes,u32 size){
     if(banks.count(id)){error="Animation resource already loaded";return false;}
     auto bank=std::make_unique<Bank>();if(!bank->data.open(bytes,size)){error="Invalid animation resource";return false;}
@@ -59,6 +65,16 @@ bool AnmManager::rebind(u32& handle,i32 script){
 bool AnmManager::retire(u32& handle){auto* vm=registry.find(handle);if(vm&&!(vm->visual.render_flags&0x4000000)){vm->visual.render_flags=(vm->visual.render_flags&~64u)|32;if(!registry.retire_children(*vm))return false;}handle=0;return true;}
 bool AnmManager::pause(u32 handle,bool paused){auto* vm=registry.find(handle);return !vm||registry.pause_tree(*vm,paused);}
 bool AnmManager::interrupt(u32 handle,i32 label,bool immediate){auto* vm=registry.find(handle);if(!vm||registry.interrupt(*vm,label,random,rate,immediate))return true;error=registry.error;return false;}
-bool AnmManager::update(bool alternate){if(registry.update(alternate,random,rate)){collect_resources();return true;}error=registry.error;return false;}
+bool AnmManager::update(bool alternate){
+    if(!registry.update(alternate,random,rate)){error=registry.error;return false;}
+    collect_resources();
+    if(trim_released&&retired_banks.empty()){
+        registry.release_stage_memory();
+        std::vector<std::unique_ptr<Bank>>().swap(retired_banks);
+        resource_names.rehash(0);
+        trim_released=false;
+    }
+    return true;
+}
 int AnmManager::tick_instance(AnmVm& vm){const int result=vm.tick(random,rate);if(result<0)error=vm.error;return result;}
 }

@@ -78,6 +78,15 @@ void AudioDevice::clear_current_wave(){impl->commands.current_wave.clear();}
 const MusicCommands& AudioDevice::music_commands()const{return impl->commands;}
 bool AudioDevice::finish_music_requests(){auto& a=*impl;a.commands.music_mode=music_enabled?1:0;for(u32 n=0;n<1024&&a.commands.pending();n++)if(!a.commands.process()){if(error.empty())error=a.commands.error;return false;}if(a.commands.pending()){error="Music commands did not complete";return false;}effects.process();return true;}
 void AudioDevice::update(){auto& a=*impl;a.commands.music_mode=music_enabled?1:0;if(!a.commands.process()&&error.empty())error=a.commands.error;effects.process();if(a.fade&&!a.music_paused){if(--a.fade==0)if(auto* voice=a.current())ma_sound_stop(&voice->sound);}refresh_volume();}
+void AudioDevice::release_stage_memory(){
+ auto& a=*impl;if(!a.ready)return;
+ for(u32 i=0;i<a.music_cache.size();++i){
+  if(i==u32(a.track)||i==u32(a.selected_track))continue;
+  auto& voice=a.music_cache[i];if(!voice)continue;
+  if(ma_sound_is_playing(&voice->sound))continue;
+  voice.reset();
+ }
+}
 bool AudioDevice::mix(float* pcm,u32 frames){ma_uint64 read=0;if(!impl->ready||!pcm||ma_engine_read_pcm_frames(&impl->engine,pcm,frames,&read)!=MA_SUCCESS||read!=frames)return false;for(u32 n=0;n<frames*2;n++)pcm[n]=std::clamp(pcm[n],-1.f,1.f);return true;}
 void AudioDevice::pump(){
  auto& a=*impl;if(!a.ready||!a.device||a.suspended)return;i32 queued=i32(a.queued());if(!a.refill&&queued<4096)a.refill=true;if(!a.refill)return;if(queued>=6144){a.refill=false;return;}for(i32 n=0;n<6&&queued<6144;n++){float pcm[2048]{};if(!mix(pcm,1024))return;if(SDL_QueueAudio(a.device,pcm,sizeof pcm)!=0)return;queued+=1024;}if(queued>=6144)a.refill=false;

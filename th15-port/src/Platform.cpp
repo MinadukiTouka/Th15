@@ -6,6 +6,8 @@
 #include <SDL.h>
 #ifdef __ANDROID__
 #include <SDL_system.h>
+#include <dlfcn.h>
+#include <malloc.h>
 #endif
 
 namespace th15::host {
@@ -23,6 +25,18 @@ std::string directory_of(const char* path){
 
 bool beautification_enabled(){return beautification_active;}
 void set_beautification_enabled(bool enabled){beautification_active=enabled;}
+void release_unused_heap(){
+#ifdef __ANDROID__
+ // mallopt(M_PURGE) is available on Android 8+; resolve it at runtime so the
+ // same library still loads on API 21-25. Older allocators simply keep their
+ // usual bounded free-page cache; all object/GPU destructors already ran.
+ using Mallopt=int(*)(int,int);
+ static const Mallopt purge=reinterpret_cast<Mallopt>(dlsym(RTLD_DEFAULT,"mallopt"));
+#ifdef M_PURGE
+ if(purge)purge(M_PURGE,0);
+#endif
+#endif
+}
 
 void locate_data(int argc,char** argv){
     std::vector<std::string> candidates;

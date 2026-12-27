@@ -11,6 +11,10 @@ namespace th15 {
 using namespace touhou::graphics;
 namespace {u32 multiply_color(u32 a,u32 b){u32 out=0;for(u32 shift=0;shift<32;shift+=8)out|=std::min(255u,(((a>>shift)&255)*((b>>shift)&255))>>7)<<shift;return out;}}
 void AnmRenderer::flush(){if(vertices.empty())return;graphics.set_layout(VertexLayout::ScreenColorUv);graphics.triangles(vertices.size()/3,vertices.data(),sizeof(AnmGeometryVertex));vertices.clear();}
+void AnmRenderer::release_stage_memory()noexcept{
+    if(vertices.empty()&&vertices.capacity()>6144){std::vector<AnmGeometryVertex>().swap(vertices);vertices.reserve(6144);}
+    shapes.clear();if(shapes.capacity()>192){std::vector<ColorVertex>().swap(shapes);shapes.reserve(192);}
+}
 void AnmRenderer::invalidate(){flush();bound_texture=~0u;}
 void AnmRenderer::set_viewport(const GraphicsViewport& value){invalidate();viewport=value;graphics.set_viewport(value);}
 void AnmRenderer::set_camera(const AnmCamera& value){flush();camera=value;graphics.set_matrix(MatrixKind::View,camera.view);graphics.set_matrix(MatrixKind::Projection,camera.projection);}

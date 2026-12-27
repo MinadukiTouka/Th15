@@ -70,6 +70,22 @@ bool ApplicationState::destination(SessionDestination value){pending_destination
 bool ApplicationState::load_scene(bool&){return fail("Scene loading bypassed the RunSession entrance controller");}
 bool ApplicationState::activate_scene(){return fail("Scene activation bypassed the RunSession entrance controller");}
 bool ApplicationState::release_background(){display->release_previous();return true;}
+bool ApplicationState::release_stage_memory(){
+ // The caller invokes this only after the completed stage's previous
+ // gameplay/assets were destroyed and its transition capture is gone. Keep
+ // progress, checkpoints, records, decoded shared sound effects and loaded
+ // shared banks. Everything dropped here is scratch or lazily rebuildable.
+ animations.request_stage_memory_release();
+ renderer.release_stage_memory();
+ graphics.backend.release_stage_memory();
+ audio_device.release_stage_memory();
+ // The cache holds decompressed <=1MiB stage resources (ECL/SHT/MSG/etc).
+ // read() transparently reloads from the archive or language pack on demand.
+ std::unordered_map<std::string,std::vector<u8>>().swap(resource_cache);
+ // Return pages released above to the Android allocator/OS where supported.
+ host::release_unused_heap();
+ return true;
+}
 bool ApplicationState::load_checkpoint_file(bool& restored){
  restored=false;if(!scene())return fail("Pointdevice checkpoint loading has no scene");bool present=false;if(!files.checkpoint(progress.character,progress.difficulty,checkpoint_bytes,present))return fail(files.error);if(!present)return true;
  auto& saved=scene()->checkpoint;if(!saved.read_file(checkpoint_bytes.data(),checkpoint_bytes.size(),0)||!saved.restore())return fail(saved.error);restored=true;return true;

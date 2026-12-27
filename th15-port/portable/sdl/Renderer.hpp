@@ -37,6 +37,9 @@ public:
     bool resample(u32,const i32*,u32,const i32*,const float*,u32,u32);
     void changed(u32,u32,const std::array<u32,4>&);void read(u32);void release(u32);void present(u32);void prepare(u32);
     const char* error()const{return failure.c_str();}
+    // Quiescent stage boundary: drop CPU-side batch/arena capacity. GPU side
+    // already releases stage textures through the resource callbacks.
+    void release_stage_memory();
     // Deferred draw queue (TH10 1.1.0 optimisation): all vertex/instance blobs
     // of a frame are collected in one arena and uploaded with one glBufferData.
     // Switch port: 4:3 picture rectangle inside the drawable (pillarboxed),

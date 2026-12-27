@@ -8,6 +8,7 @@ class AnmManager final:public AnmObjectHost {
     struct Bank {AnmResource data;std::vector<AnmVm> templates;};
     std::unordered_map<i32,std::unique_ptr<Bank>> banks;
     std::vector<std::unique_ptr<Bank>> retired_banks;
+    bool trim_released=false;
     Rng& random;AnmEnvironment& environment;
     AnmVm* instantiate(AnmResource&,i32);
     bool initial_tick(AnmVm&);
@@ -25,6 +26,10 @@ public:
     void set_paused(bool paused)noexcept{environment.paused=paused;}
     bool load(i32 id,const u8*,u32 size);
     void unload(i32 id);void collect_resources();
+    // Called at a stage boundary. Inactive nodes are returned immediately;
+    // banks whose handles an update still has to retire are compacted on the
+    // first successful animation update after they become unreferenced.
+    void request_stage_memory_release();
     u32 resource_count()const noexcept{return banks.size();}
     u32 retired_resource_count()const noexcept{return retired_banks.size();}
     std::function<void(const AnmResource&)> resource_release;

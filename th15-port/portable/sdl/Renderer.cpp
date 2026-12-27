@@ -186,6 +186,11 @@ void Renderer::draw(Topology primitive,u32 count,const void* data,u32 stride,con
 }
 void Renderer::flush(){if(!batching)return;batching=false;if(instancing)issue(batchState,Topology::Strip,2,quad.data(),quad.size(),nullptr,IndexType::UInt16,worlds.size()>instanceStride?worlds.data():nullptr,worlds.size()>instanceStride?worlds.size():0);else issue(batchState,batchTopology,batchCount,batchBytes.data(),batchBytes.size(),nullptr,IndexType::UInt16,nullptr,0);batchBytes.clear();worlds.clear();batchCount=0;instancing=false;}
 void Renderer::discard(){batching=instancing=false;batchBytes.clear();worlds.clear();batchCount=0;commands.clear();arena.clear();}
+void Renderer::release_stage_memory(){
+    if(batching||instancing||pending||!commands.empty()||!arena.empty())return;
+    std::vector<u8>().swap(batchBytes);std::vector<u8>().swap(worlds);std::vector<u8>().swap(batchScratch);
+    std::vector<Command>().swap(commands);std::vector<u8>().swap(arena);
+}
 void Renderer::issue(const State& d,Topology primitive,u32 count,const void* data,u32 size,const void* index,IndexType indexFormat,const void* instance,u32 instanceSize){
     // Indexed draws stay immediate. Everything else is queued so the whole
     // frame (including instanced bosses/effects) uses one vertex upload.
